@@ -1,0 +1,6 @@
+{
+  "epochs": 8,
+  "path": "/content/nexus_laya_retrain/candidates/candidate_8_epochs",
+  "accuracy": 0.7966666666666666,
+  "macro_f1": 0.7974053217998196
+}
