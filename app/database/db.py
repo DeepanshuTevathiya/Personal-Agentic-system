@@ -45,7 +45,7 @@ def db_log_meal(
 def db_log_sleep(
         user_id: int,
         sleep_date,
-        sleep_hours: int,
+        sleep_hours: float,
         sleep_quality: str | None,
         notes: str | None
 ):

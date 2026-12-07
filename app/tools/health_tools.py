@@ -34,15 +34,22 @@ def log_workout(
     )
 
     # Saving to memory table
+    if not result:
+        return {
+            "status": "error",
+            "message": "Failed to log workout.",
+            "data": result
+        }
+
     workout_id = result[0]["id"] # type: ignore
 
     memory_content = (
-         f"Workout: {workout.workout_type}."
-         f"Duration: {workout.workout_duration} minutes."
-         f"Calories Burnned: {workout.calories_burned}"
-         f"Notes: {workout.workout_notes}"
-         f"Date: {workout.workout_date}"
-    )
+        f"Workout: {workout.workout_type}. "
+        f"Duration: {workout.workout_duration} minutes. "
+        f"Calories Burned: {workout.calories_burned}. "
+        f"Notes: {workout.workout_notes}. "
+        f"Date: {workout.workout_date}."
+)
 
     store_memory(
          user_id=user_id,
@@ -81,6 +88,13 @@ def log_meal(
     )
 
     #Store in memory
+    if not result:
+        return {
+            "status": "error",
+            "message": "Failed to log meal.",
+            "data": result
+        }
+
     meal_id = result[0]["id"]#type: ignore
 
     memory_content = (
@@ -108,7 +122,7 @@ def log_meal(
 #SLEEP TOOL ----------------------------------------------------------------------------------
 class SleepInput(BaseModel):
      sleep_date: Optional[date] = None
-     sleep_hour: int
+     sleep_hour: float
      sleep_quality: Optional[str] = None
      notes: Optional[str] = None
 
@@ -129,6 +143,13 @@ def log_sleep(
     )
 
     # Store in memory
+    if not result:
+        return {
+            "state": "error",
+            "message": "Failed to log sleep.",
+            "data": result
+        }
+
     sleep_id = result[0]["id"]#type: ignore
 
     memory_content = (

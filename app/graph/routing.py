@@ -1,9 +1,10 @@
 from app.graph.state import AssistantState
+from app.graph.history import build_clean_history
 from langchain_groq import ChatGroq
 from laya import Router
 from pathlib import Path
 
-from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel, Field
 from typing import Literal
@@ -19,15 +20,17 @@ def get_llm():
             temperature=0,
             max_tokens=300,
             reasoning_effort="low",
-            # reasoning_format="hidden",
             max_retries=2,
             )
 
 MODEL_DIR = Path(__file__).resolve().parents[2] / "trained_model"
 
-request_router = Router(
-    models={"nexus_router": str(MODEL_DIR)}
-)
+
+@lru_cache(maxsize=1)
+def get_request_router() -> Router:
+    return Router(
+        models={"nexus_router": str(MODEL_DIR)}
+    )
 
 ROUTING_QUESTIONS = {
     "request_type": {
@@ -77,7 +80,7 @@ ROUTING_QUESTIONS = {
 }
 
 def laya_route(user_message: str) -> tuple[str, dict[str, float], float]:
-    result = request_router.predict(
+    result = get_request_router().predict(
         {"user_message": user_message},
         ROUTING_QUESTIONS,
         model="nexus_router"
@@ -107,8 +110,11 @@ def laya_route(user_message: str) -> tuple[str, dict[str, float], float]:
 class RequestType(BaseModel):
         request_type: Literal["health", "productivity", "both", "general"] = Field(description="Type of user query")
 
-def groq_route(user_message: str) -> Literal["health", "productivity", "both", "general"]:
-    llm = get_llm().with_structured_output(RequestType, method="json_mode")
+def groq_route(user_message: str, conversation_history: list) -> Literal["health", "productivity", "both", "general"]:
+    llm = get_llm().with_structured_output(
+        RequestType,
+        method="json_mode",
+    )
 
     classifier_prompt = ChatPromptTemplate.from_messages([
           ("system", 
@@ -148,12 +154,13 @@ Examples:
 • "yes" after the assistant asked "Save this workout?" → health
 
 Respond in JSON with exactly one key, "request_type", whose value is one of: "health", "productivity", "both", "general"."""),
-
-          ("human", "{user_message}")
+        MessagesPlaceholder("conversation_history"),
+        ("human", "Classify this latest message: {user_message}"),
     ])
 
     result = (classifier_prompt | llm).invoke({
-        "user_message": user_message,
+         "conversation_history": conversation_history,
+         "user_message": user_message,
     })
 
     print("===========================================================================================")
@@ -172,8 +179,11 @@ def route(state: AssistantState) -> Literal[
 
     laya_type, probabilities, margin = laya_route(user_message)
 
+    history = build_clean_history(state.messages, max_turns=4)
+    conversation_history = history[:-1]
+
     if margin < 0.10:
-        request_type = groq_route(user_message)
+        request_type = groq_route(user_message, conversation_history)
         print("Laya margin is below 0.10")
         print("Groq fallback result:", request_type)
     else:

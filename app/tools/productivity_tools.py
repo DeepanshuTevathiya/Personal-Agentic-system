@@ -34,6 +34,29 @@ def habit_tool(
         is_active = habit.is_active
     )
 
+    # Index the saved habit so the productivity memory search can find it later.
+    if not result:
+        return {
+            "status": "error",
+            "message": "Failed to log habit.",
+            "data": result
+        }
+
+    habit_id = result[0]["id"]
+    memory_content = (
+        f"Habit: {habit.habit_name}. "
+        f"Description: {habit.habit_description or 'None'}. "
+        f"Frequency: {habit.habit_frequency}. Target count: {habit.target_count}. "
+        f"Current streak: {habit.current_streak}. Longest streak: {habit.longest_streak}. "
+        f"Active: {habit.is_active}."
+    )
+    store_memory(
+        user_id=user_id,
+        source_type="habits",
+        source_id=habit_id,
+        content=memory_content,
+    )
+
     return {
         "status": "Successfull",
         "data": result
@@ -62,6 +85,13 @@ def task_tool(
         priority=task.priority,
         due_date=task.due_date
     )
+
+    if not result:
+        return {
+            "status": "error",
+            "message": "Failed to log task.",
+            "data": result
+        }
 
     task_id = result[0]["id"]
 
@@ -152,7 +182,7 @@ def reflection_tool(
     reflection: ReflectionInput,
     user_id: Annotated[int, InjectedState("user_id")]
 ):
-    """Log habit progress in database."""
+    """Log reflection in database."""
 
     reflection.reflection_date = reflection.reflection_date or date.today()
 
@@ -161,6 +191,27 @@ def reflection_tool(
         content = reflection.content,
         mood = reflection.mood,
         reflection_date = reflection.reflection_date
+    )
+
+    # Index the reflection so the productivity memory search can retrieve it.
+    if not result:
+        return {
+            "status": "error",
+            "message": "Failed to log reflection.",
+            "data": result
+        }
+
+    reflection_id = result[0]["id"]
+    memory_content = (
+        f"Reflection: {reflection.content}. "
+        f"Mood: {reflection.mood or 'Not specified'}. "
+        f"Date: {reflection.reflection_date}."
+    )
+    store_memory(
+        user_id=user_id,
+        source_type="reflections",
+        source_id=reflection_id,
+        content=memory_content,
     )
 
     return {

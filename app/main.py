@@ -19,6 +19,7 @@ from app.services.output_guard import register_prompts
 from app.agents.health_agent import HEALTH_SYSTEM_PROMPT
 from app.agents.productivity_agent import PRODUCTIVITY_SYSTEM_PROMPT
 from app.graph.graph import build_assist_graph
+from app.graph.routing import get_request_router
 from app.graph.state import AssistantState
 from app.memory.memory import retrieve_memories
 from app.memory.memory import store_memory
@@ -38,6 +39,7 @@ async def lifespan(app: FastAPI):
         HEALTH_SYSTEM_PROMPT.content, #type: ignore
         PRODUCTIVITY_SYSTEM_PROMPT.content, #type: ignore
     )
+    get_request_router()
 
     async with get_checkpointer() as checkpointer:
         app.state.graph = build_assist_graph(checkpointer)
@@ -296,7 +298,7 @@ async def create_log(
             db_log_sleep,
             user_id=user_id,
             sleep_date=payload.sleep_date,
-            sleep_hours=payload.sleep_hours, #type: ignore
+            sleep_hours=payload.sleep_hours,
             sleep_quality=payload.sleep_quality,
             notes=payload.notes,
         )
