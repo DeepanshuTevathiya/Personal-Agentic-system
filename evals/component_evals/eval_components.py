@@ -17,7 +17,7 @@ def main() -> None:
         help="Select one or more components; omit to run all four.",
     )
     parser.add_argument("--user-id", type=int, default=2)
-    parser.add_argument("--top-k", type=int, default=5)
+    parser.add_argument("--top-k", type=int, default=3)
     parser.add_argument("--limit-per-source", type=int, default=0)
     parser.add_argument("--retry-failed", action="store_true",
                         help="Retry records previously skipped during answer evaluation.")

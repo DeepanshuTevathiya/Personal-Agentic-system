@@ -24,7 +24,7 @@ def _summary(rows: list[dict]) -> dict:
     }
 
 
-def run(user_id: int = 2, top_k: int = 5, limit_per_source: int = 0) -> dict:
+def run(user_id: int = 2, top_k: int = 3, limit_per_source: int = 0) -> dict:
     """Query the live read-only retrieval path and save aggregate metrics."""
     snapshot = load_snapshot(user_id)
     indexed_pairs = {
@@ -62,7 +62,7 @@ def run(user_id: int = 2, top_k: int = 5, limit_per_source: int = 0) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate live Nexus memory retrieval")
     parser.add_argument("--user-id", type=int, default=2)
-    parser.add_argument("--top-k", type=int, default=5)
+    parser.add_argument("--top-k", type=int, default=3)
     parser.add_argument("--limit-per-source", type=int, default=0)
     args = parser.parse_args()
     run(args.user_id, args.top_k, args.limit_per_source)

@@ -49,7 +49,7 @@ def _is_transient_openai_error(error: Exception) -> bool:
 
 def run(
     user_id: int = 2,
-    top_k: int = 5,
+    top_k: int = 3,
     limit_per_source: int = 0,
     retry_failed: bool = False,
     restart: bool = False,
@@ -166,7 +166,7 @@ def run(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate grounded answer quality")
     parser.add_argument("--user-id", type=int, default=2)
-    parser.add_argument("--top-k", type=int, default=5)
+    parser.add_argument("--top-k", type=int, default=3)
     parser.add_argument("--limit-per-source", type=int, default=0)
     parser.add_argument("--retry-failed", action="store_true",
                         help="Retry records previously skipped after transient API failures.")

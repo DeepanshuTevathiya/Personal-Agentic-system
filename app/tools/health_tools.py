@@ -184,7 +184,7 @@ def retrieve_health_data(
     result = retrieve_memories(
         user_id=user_id,
         query=query,
-        top_k=5,
+        top_k=3,
         source_types=["workouts", "meals", "sleep_logs"]
     )
 

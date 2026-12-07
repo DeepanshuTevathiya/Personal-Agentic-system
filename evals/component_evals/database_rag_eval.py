@@ -11,7 +11,7 @@ def main() -> None:
     """Run retrieval and grounded-answer evaluation using the split components."""
     parser = argparse.ArgumentParser(description="Compatibility CLI for database RAG evaluation")
     parser.add_argument("--user-id", type=int, default=2)
-    parser.add_argument("--top-k", type=int, default=5)
+    parser.add_argument("--top-k", type=int, default=3)
     parser.add_argument("--limit-per-source", type=int, default=0)
     args = parser.parse_args()
     run_memory(args.user_id, args.top_k, args.limit_per_source)

@@ -232,7 +232,7 @@ def retrieve_productivity_data(
     result = retrieve_memories(
         user_id=user_id,
         query=query,
-        top_k=5,
+        top_k=3,
         source_types=["tasks", "habits", "reflections"]
     )
     return {

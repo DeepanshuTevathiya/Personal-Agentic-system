@@ -46,7 +46,7 @@ def store_memory(
 def retrieve_memories(
         user_id: int,
         query: str,
-        top_k: int = 5,
+        top_k: int = 3,
         source_types: list[str] | None = None
 ):
     query_embedding = create_embeddings(query)
