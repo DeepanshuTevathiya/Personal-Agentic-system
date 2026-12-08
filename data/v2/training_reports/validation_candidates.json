@@ -1,0 +1,1644 @@
+[
+  {
+    "epochs": 1,
+    "path": "/content/nexus_laya_retrain/candidates/candidate_1_epochs",
+    "accuracy": 0.94,
+    "macro_f1": 0.9399841107565696,
+    "independent": {
+      "count": 272,
+      "accuracy": 0.9227941176470589,
+      "macro_f1": 0.922833796103669,
+      "fallback_margin_under_0_10_rate": 0.011029411764705883,
+      "per_label": {
+        "health": {
+          "precision": 0.953125,
+          "recall": 0.8970588235294118,
+          "f1": 0.9242424242424244,
+          "support": 68
+        },
+        "productivity": {
+          "precision": 0.9384615384615385,
+          "recall": 0.8970588235294118,
+          "f1": 0.9172932330827067,
+          "support": 68
+        },
+        "both": {
+          "precision": 0.927536231884058,
+          "recall": 0.9411764705882353,
+          "f1": 0.9343065693430658,
+          "support": 68
+        },
+        "general": {
+          "precision": 0.8783783783783784,
+          "recall": 0.9558823529411765,
+          "f1": 0.9154929577464789,
+          "support": 68
+        }
+      }
+    },
+    "context": {
+      "count": 128,
+      "accuracy": 0.9765625,
+      "macro_f1": 0.9765453184808024,
+      "fallback_margin_under_0_10_rate": 0.0078125,
+      "per_label": {
+        "health": {
+          "precision": 1.0,
+          "recall": 0.9375,
+          "f1": 0.967741935483871,
+          "support": 32
+        },
+        "productivity": {
+          "precision": 0.9696969696969697,
+          "recall": 1.0,
+          "f1": 0.9846153846153847,
+          "support": 32
+        },
+        "both": {
+          "precision": 0.9411764705882353,
+          "recall": 1.0,
+          "f1": 0.9696969696969697,
+          "support": 32
+        },
+        "general": {
+          "precision": 1.0,
+          "recall": 0.96875,
+          "f1": 0.9841269841269841,
+          "support": 32
+        }
+      }
+    },
+    "per_label": {
+      "health": {
+        "precision": 0.9680851063829787,
+        "recall": 0.91,
+        "f1": 0.9381443298969071,
+        "support": 100
+      },
+      "productivity": {
+        "precision": 0.9489795918367347,
+        "recall": 0.93,
+        "f1": 0.9393939393939393,
+        "support": 100
+      },
+      "both": {
+        "precision": 0.9320388349514563,
+        "recall": 0.96,
+        "f1": 0.9458128078817734,
+        "support": 100
+      },
+      "general": {
+        "precision": 0.9142857142857143,
+        "recall": 0.96,
+        "f1": 0.9365853658536586,
+        "support": 100
+      }
+    },
+    "errors": [
+      {
+        "id": "val0027",
+        "mode": "independent",
+        "context": "",
+        "message": "Hllo Nexus, which annual audit deadlines slipped over the past 14 days?",
+        "complexity": "high",
+        "expected": "productivity",
+        "predicted": "general",
+        "confidence": 0.819,
+        "margin": 0.7505999999999999
+      },
+      {
+        "id": "val0051",
+        "mode": "independent",
+        "context": "",
+        "message": "How am I doing over the past 5 days across trail hike and website relaunch tasks?",
+        "complexity": "high",
+        "expected": "both",
+        "predicted": "health",
+        "confidence": 0.5326,
+        "margin": 0.23459999999999998
+      },
+      {
+        "id": "val0054",
+        "mode": "independent",
+        "context": "",
+        "message": "Has my sleep quality improved last month, thanks?",
+        "complexity": "high",
+        "expected": "health",
+        "predicted": "general",
+        "confidence": 0.9425,
+        "margin": 0.885
+      },
+      {
+        "id": "val0064",
+        "mode": "independent",
+        "context": "",
+        "message": "Btw remind me to cancel unused streaming trial by 2026-12-22, thanks.",
+        "complexity": "low",
+        "expected": "productivity",
+        "predicted": "general",
+        "confidence": 0.7818,
+        "margin": 0.5762
+      },
+      {
+        "id": "val0065",
+        "mode": "independent",
+        "context": "",
+        "message": "What does my sleep log look like last month?",
+        "complexity": "medium",
+        "expected": "health",
+        "predicted": "general",
+        "confidence": 0.9957,
+        "margin": 0.9915
+      },
+      {
+        "id": "val0134",
+        "mode": "context",
+        "context": "User: Show my tasks (3 days ago). Assistant: You had 2 tasks (3 days ago).",
+        "message": "What workouts and meals did I log that same day?",
+        "complexity": "high",
+        "expected": "health",
+        "predicted": "productivity",
+        "confidence": 0.5448,
+        "margin": 0.18939999999999996
+      },
+      {
+        "id": "val0153",
+        "mode": "independent",
+        "context": "",
+        "message": "Build a 5-day high-protein meal plan for training days, thanks.",
+        "complexity": "medium",
+        "expected": "health",
+        "predicted": "productivity",
+        "confidence": 0.5838,
+        "margin": 0.22089999999999999
+      },
+      {
+        "id": "val0162",
+        "mode": "independent",
+        "context": "",
+        "message": "Quick question: what does my sleep log look like over the past 5 days?",
+        "complexity": "medium",
+        "expected": "health",
+        "predicted": "general",
+        "confidence": 0.9271,
+        "margin": 0.8544
+      },
+      {
+        "id": "val0192",
+        "mode": "independent",
+        "context": "",
+        "message": "Quick question\u2014can Nexus log both meals and daily habits?",
+        "complexity": "medium",
+        "expected": "general",
+        "predicted": "both",
+        "confidence": 0.9838,
+        "margin": 0.9736
+      },
+      {
+        "id": "val0193",
+        "mode": "independent",
+        "context": "",
+        "message": "Hey Nexus, log a 30m kickboxing session and add a task to finalize workshop agenda due tomorrow.",
+        "complexity": "low",
+        "expected": "both",
+        "predicted": "productivity",
+        "confidence": 0.7662,
+        "margin": 0.5325
+      },
+      {
+        "id": "val0209",
+        "mode": "independent",
+        "context": "",
+        "message": "Can Nexus log both meals and daily habits?",
+        "complexity": "medium",
+        "expected": "general",
+        "predicted": "both",
+        "confidence": 0.9212,
+        "margin": 0.8479
+      },
+      {
+        "id": "val0219",
+        "mode": "independent",
+        "context": "",
+        "message": "Journal entry (3 days ago, mood: overwhelmed): felt scattered jumping between Slack and emails, thanks.",
+        "complexity": "medium",
+        "expected": "productivity",
+        "predicted": "general",
+        "confidence": 0.9929,
+        "margin": 0.9866
+      },
+      {
+        "id": "val0237",
+        "mode": "independent",
+        "context": "",
+        "message": "Show my spin class sessions this week.",
+        "complexity": "low",
+        "expected": "health",
+        "predicted": "productivity",
+        "confidence": 0.5181,
+        "margin": 0.12490000000000001
+      },
+      {
+        "id": "val0242",
+        "mode": "independent",
+        "context": "",
+        "message": "Quick question: what habits and reflections did I save over the past 14 days?",
+        "complexity": "medium",
+        "expected": "productivity",
+        "predicted": "general",
+        "confidence": 0.6767,
+        "margin": 0.5265
+      },
+      {
+        "id": "val0263",
+        "mode": "independent",
+        "context": "",
+        "message": "Hey Nexus, save my kettlebell circuit session (last Tuesday) and mark 'update portfolio website' done.",
+        "complexity": "medium",
+        "expected": "both",
+        "predicted": "productivity",
+        "confidence": 0.7282,
+        "margin": 0.4619
+      },
+      {
+        "id": "val0266",
+        "mode": "independent",
+        "context": "",
+        "message": "Quick question: how am I doing over the past 5 days across shadowboxing and design system refresh tasks, please?",
+        "complexity": "high",
+        "expected": "both",
+        "predicted": "health",
+        "confidence": 0.8543,
+        "margin": 0.7850999999999999
+      },
+      {
+        "id": "val0292",
+        "mode": "independent",
+        "context": "",
+        "message": "Add a task to send invoice to vendor for tomorrow and create a habit to floss before sleep daily, thanks.",
+        "complexity": "high",
+        "expected": "productivity",
+        "predicted": "both",
+        "confidence": 0.6647,
+        "margin": 0.32949999999999996
+      },
+      {
+        "id": "val0316",
+        "mode": "context",
+        "context": "User: Mark 'backup laptop files' completed 3 days ago. Assistant: Done, marked 'backup laptop files' completed (3 days ago).",
+        "message": "Also log my breakfast (chia pudding with mango, 360 kcal) for that same day",
+        "complexity": "high",
+        "expected": "health",
+        "predicted": "both",
+        "confidence": 0.9991,
+        "margin": 0.9986
+      },
+      {
+        "id": "val0320",
+        "mode": "independent",
+        "context": "",
+        "message": "Quick question: can you add a task to pick up electrolytes before Saturday, thanks?",
+        "complexity": "medium",
+        "expected": "productivity",
+        "predicted": "general",
+        "confidence": 0.5841,
+        "margin": 0.28529999999999994
+      },
+      {
+        "id": "val0334",
+        "mode": "context",
+        "context": "Assistant: How can I help you today?",
+        "message": "Can Nexus log both meals and daily habits?",
+        "complexity": "low",
+        "expected": "general",
+        "predicted": "both",
+        "confidence": 0.9959,
+        "margin": 0.9933
+      },
+      {
+        "id": "val0345",
+        "mode": "independent",
+        "context": "",
+        "message": "Add my dinner (herb grilled trout and asparagus) and also log 7.5h sleep (yesterday), please.",
+        "complexity": "high",
+        "expected": "health",
+        "predicted": "both",
+        "confidence": 0.9887,
+        "margin": 0.9785
+      },
+      {
+        "id": "val0365",
+        "mode": "independent",
+        "context": "",
+        "message": "Mark 'schedule eye exam' complete and add a task to cancel unused streaming trial by next Tuesday.",
+        "complexity": "high",
+        "expected": "productivity",
+        "predicted": "both",
+        "confidence": 0.8592,
+        "margin": 0.72
+      },
+      {
+        "id": "val0372",
+        "mode": "independent",
+        "context": "",
+        "message": "Btw without looking up my logs, explain why heart rate zones matter in endurance training, please.",
+        "complexity": "high",
+        "expected": "general",
+        "predicted": "health",
+        "confidence": 0.6522,
+        "margin": 0.3101
+      },
+      {
+        "id": "val0393",
+        "mode": "independent",
+        "context": "",
+        "message": "Please I had cottage cheese pancakes for breakfast yesterday.",
+        "complexity": "medium",
+        "expected": "health",
+        "predicted": "general",
+        "confidence": 0.901,
+        "margin": 0.8155
+      }
+    ]
+  },
+  {
+    "epochs": 2,
+    "path": "/content/nexus_laya_retrain/candidates/candidate_2_epochs",
+    "accuracy": 0.9725,
+    "macro_f1": 0.9725518111167756,
+    "independent": {
+      "count": 272,
+      "accuracy": 0.9669117647058824,
+      "macro_f1": 0.9669499836547891,
+      "fallback_margin_under_0_10_rate": 0.003676470588235294,
+      "per_label": {
+        "health": {
+          "precision": 0.9846153846153847,
+          "recall": 0.9411764705882353,
+          "f1": 0.962406015037594,
+          "support": 68
+        },
+        "productivity": {
+          "precision": 1.0,
+          "recall": 0.9558823529411765,
+          "f1": 0.9774436090225563,
+          "support": 68
+        },
+        "both": {
+          "precision": 0.9444444444444444,
+          "recall": 1.0,
+          "f1": 0.9714285714285714,
+          "support": 68
+        },
+        "general": {
+          "precision": 0.9428571428571428,
+          "recall": 0.9705882352941176,
+          "f1": 0.9565217391304348,
+          "support": 68
+        }
+      }
+    },
+    "context": {
+      "count": 128,
+      "accuracy": 0.984375,
+      "macro_f1": 0.9844877344877345,
+      "fallback_margin_under_0_10_rate": 0.0,
+      "per_label": {
+        "health": {
+          "precision": 1.0,
+          "recall": 0.96875,
+          "f1": 0.9841269841269841,
+          "support": 32
+        },
+        "productivity": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 32
+        },
+        "both": {
+          "precision": 0.9411764705882353,
+          "recall": 1.0,
+          "f1": 0.9696969696969697,
+          "support": 32
+        },
+        "general": {
+          "precision": 1.0,
+          "recall": 0.96875,
+          "f1": 0.9841269841269841,
+          "support": 32
+        }
+      }
+    },
+    "per_label": {
+      "health": {
+        "precision": 0.9895833333333334,
+        "recall": 0.95,
+        "f1": 0.9693877551020408,
+        "support": 100
+      },
+      "productivity": {
+        "precision": 1.0,
+        "recall": 0.97,
+        "f1": 0.9847715736040609,
+        "support": 100
+      },
+      "both": {
+        "precision": 0.9433962264150944,
+        "recall": 1.0,
+        "f1": 0.970873786407767,
+        "support": 100
+      },
+      "general": {
+        "precision": 0.9603960396039604,
+        "recall": 0.97,
+        "f1": 0.9651741293532338,
+        "support": 100
+      }
+    },
+    "errors": [
+      {
+        "id": "val0054",
+        "mode": "independent",
+        "context": "",
+        "message": "Has my sleep quality improved last month, thanks?",
+        "complexity": "high",
+        "expected": "health",
+        "predicted": "general",
+        "confidence": 0.5414,
+        "margin": 0.08300000000000002
+      },
+      {
+        "id": "val0065",
+        "mode": "independent",
+        "context": "",
+        "message": "What does my sleep log look like last month?",
+        "complexity": "medium",
+        "expected": "health",
+        "predicted": "general",
+        "confidence": 0.9897,
+        "margin": 0.9795
+      },
+      {
+        "id": "val0162",
+        "mode": "independent",
+        "context": "",
+        "message": "Quick question: what does my sleep log look like over the past 5 days?",
+        "complexity": "medium",
+        "expected": "health",
+        "predicted": "general",
+        "confidence": 0.7695,
+        "margin": 0.5391999999999999
+      },
+      {
+        "id": "val0192",
+        "mode": "independent",
+        "context": "",
+        "message": "Quick question\u2014can Nexus log both meals and daily habits?",
+        "complexity": "medium",
+        "expected": "general",
+        "predicted": "both",
+        "confidence": 0.917,
+        "margin": 0.8486
+      },
+      {
+        "id": "val0209",
+        "mode": "independent",
+        "context": "",
+        "message": "Can Nexus log both meals and daily habits?",
+        "complexity": "medium",
+        "expected": "general",
+        "predicted": "both",
+        "confidence": 0.794,
+        "margin": 0.5956
+      },
+      {
+        "id": "val0219",
+        "mode": "independent",
+        "context": "",
+        "message": "Journal entry (3 days ago, mood: overwhelmed): felt scattered jumping between Slack and emails, thanks.",
+        "complexity": "medium",
+        "expected": "productivity",
+        "predicted": "general",
+        "confidence": 0.672,
+        "margin": 0.34670000000000006
+      },
+      {
+        "id": "val0280",
+        "mode": "independent",
+        "context": "",
+        "message": "Can you remind me to take iron pills after lunch daily?",
+        "complexity": "medium",
+        "expected": "productivity",
+        "predicted": "health",
+        "confidence": 0.6389,
+        "margin": 0.31620000000000004
+      },
+      {
+        "id": "val0316",
+        "mode": "context",
+        "context": "User: Mark 'backup laptop files' completed 3 days ago. Assistant: Done, marked 'backup laptop files' completed (3 days ago).",
+        "message": "Also log my breakfast (chia pudding with mango, 360 kcal) for that same day",
+        "complexity": "high",
+        "expected": "health",
+        "predicted": "both",
+        "confidence": 0.8954,
+        "margin": 0.7923
+      },
+      {
+        "id": "val0324",
+        "mode": "independent",
+        "context": "",
+        "message": "Mark 'backup laptop files' complete and add a task to update portfolio website by next Tuesday.",
+        "complexity": "high",
+        "expected": "productivity",
+        "predicted": "both",
+        "confidence": 0.6856,
+        "margin": 0.37129999999999996
+      },
+      {
+        "id": "val0334",
+        "mode": "context",
+        "context": "Assistant: How can I help you today?",
+        "message": "Can Nexus log both meals and daily habits?",
+        "complexity": "low",
+        "expected": "general",
+        "predicted": "both",
+        "confidence": 0.9911,
+        "margin": 0.9847
+      },
+      {
+        "id": "val0345",
+        "mode": "independent",
+        "context": "",
+        "message": "Add my dinner (herb grilled trout and asparagus) and also log 7.5h sleep (yesterday), please.",
+        "complexity": "high",
+        "expected": "health",
+        "predicted": "both",
+        "confidence": 0.9195,
+        "margin": 0.84
+      }
+    ]
+  },
+  {
+    "epochs": 3,
+    "path": "/content/nexus_laya_retrain/candidates/candidate_3_epochs",
+    "accuracy": 0.98,
+    "macro_f1": 0.9800452744134568,
+    "independent": {
+      "count": 272,
+      "accuracy": 0.9779411764705882,
+      "macro_f1": 0.9779644765311544,
+      "fallback_margin_under_0_10_rate": 0.003676470588235294,
+      "per_label": {
+        "health": {
+          "precision": 0.9850746268656716,
+          "recall": 0.9705882352941176,
+          "f1": 0.9777777777777777,
+          "support": 68
+        },
+        "productivity": {
+          "precision": 1.0,
+          "recall": 0.9705882352941176,
+          "f1": 0.9850746268656716,
+          "support": 68
+        },
+        "both": {
+          "precision": 0.9577464788732394,
+          "recall": 1.0,
+          "f1": 0.9784172661870503,
+          "support": 68
+        },
+        "general": {
+          "precision": 0.9705882352941176,
+          "recall": 0.9705882352941176,
+          "f1": 0.9705882352941176,
+          "support": 68
+        }
+      }
+    },
+    "context": {
+      "count": 128,
+      "accuracy": 0.984375,
+      "macro_f1": 0.9844877344877345,
+      "fallback_margin_under_0_10_rate": 0.0,
+      "per_label": {
+        "health": {
+          "precision": 1.0,
+          "recall": 0.96875,
+          "f1": 0.9841269841269841,
+          "support": 32
+        },
+        "productivity": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 32
+        },
+        "both": {
+          "precision": 0.9411764705882353,
+          "recall": 1.0,
+          "f1": 0.9696969696969697,
+          "support": 32
+        },
+        "general": {
+          "precision": 1.0,
+          "recall": 0.96875,
+          "f1": 0.9841269841269841,
+          "support": 32
+        }
+      }
+    },
+    "per_label": {
+      "health": {
+        "precision": 0.9897959183673469,
+        "recall": 0.97,
+        "f1": 0.9797979797979798,
+        "support": 100
+      },
+      "productivity": {
+        "precision": 1.0,
+        "recall": 0.98,
+        "f1": 0.98989898989899,
+        "support": 100
+      },
+      "both": {
+        "precision": 0.9523809523809523,
+        "recall": 1.0,
+        "f1": 0.975609756097561,
+        "support": 100
+      },
+      "general": {
+        "precision": 0.9797979797979798,
+        "recall": 0.97,
+        "f1": 0.9748743718592964,
+        "support": 100
+      }
+    },
+    "errors": [
+      {
+        "id": "val0065",
+        "mode": "independent",
+        "context": "",
+        "message": "What does my sleep log look like last month?",
+        "complexity": "medium",
+        "expected": "health",
+        "predicted": "general",
+        "confidence": 0.9869,
+        "margin": 0.9742999999999999
+      },
+      {
+        "id": "val0192",
+        "mode": "independent",
+        "context": "",
+        "message": "Quick question\u2014can Nexus log both meals and daily habits?",
+        "complexity": "medium",
+        "expected": "general",
+        "predicted": "both",
+        "confidence": 0.9564,
+        "margin": 0.9159
+      },
+      {
+        "id": "val0209",
+        "mode": "independent",
+        "context": "",
+        "message": "Can Nexus log both meals and daily habits?",
+        "complexity": "medium",
+        "expected": "general",
+        "predicted": "both",
+        "confidence": 0.8708,
+        "margin": 0.7437
+      },
+      {
+        "id": "val0219",
+        "mode": "independent",
+        "context": "",
+        "message": "Journal entry (3 days ago, mood: overwhelmed): felt scattered jumping between Slack and emails, thanks.",
+        "complexity": "medium",
+        "expected": "productivity",
+        "predicted": "general",
+        "confidence": 0.7329,
+        "margin": 0.4745
+      },
+      {
+        "id": "val0280",
+        "mode": "independent",
+        "context": "",
+        "message": "Can you remind me to take iron pills after lunch daily?",
+        "complexity": "medium",
+        "expected": "productivity",
+        "predicted": "health",
+        "confidence": 0.4882,
+        "margin": 0.013500000000000012
+      },
+      {
+        "id": "val0316",
+        "mode": "context",
+        "context": "User: Mark 'backup laptop files' completed 3 days ago. Assistant: Done, marked 'backup laptop files' completed (3 days ago).",
+        "message": "Also log my breakfast (chia pudding with mango, 360 kcal) for that same day",
+        "complexity": "high",
+        "expected": "health",
+        "predicted": "both",
+        "confidence": 0.8087,
+        "margin": 0.6203
+      },
+      {
+        "id": "val0334",
+        "mode": "context",
+        "context": "Assistant: How can I help you today?",
+        "message": "Can Nexus log both meals and daily habits?",
+        "complexity": "low",
+        "expected": "general",
+        "predicted": "both",
+        "confidence": 0.9345,
+        "margin": 0.8713
+      },
+      {
+        "id": "val0345",
+        "mode": "independent",
+        "context": "",
+        "message": "Add my dinner (herb grilled trout and asparagus) and also log 7.5h sleep (yesterday), please.",
+        "complexity": "high",
+        "expected": "health",
+        "predicted": "both",
+        "confidence": 0.8498,
+        "margin": 0.7017
+      }
+    ]
+  },
+  {
+    "epochs": 4,
+    "path": "/content/nexus_laya_retrain/candidates/candidate_4_epochs",
+    "accuracy": 0.9825,
+    "macro_f1": 0.9825576439831943,
+    "independent": {
+      "count": 272,
+      "accuracy": 0.9816176470588235,
+      "macro_f1": 0.981668180234858,
+      "fallback_margin_under_0_10_rate": 0.003676470588235294,
+      "per_label": {
+        "health": {
+          "precision": 1.0,
+          "recall": 0.9705882352941176,
+          "f1": 0.9850746268656716,
+          "support": 68
+        },
+        "productivity": {
+          "precision": 1.0,
+          "recall": 0.9852941176470589,
+          "f1": 0.9925925925925926,
+          "support": 68
+        },
+        "both": {
+          "precision": 0.9577464788732394,
+          "recall": 1.0,
+          "f1": 0.9784172661870503,
+          "support": 68
+        },
+        "general": {
+          "precision": 0.9705882352941176,
+          "recall": 0.9705882352941176,
+          "f1": 0.9705882352941176,
+          "support": 68
+        }
+      }
+    },
+    "context": {
+      "count": 128,
+      "accuracy": 0.984375,
+      "macro_f1": 0.9844877344877345,
+      "fallback_margin_under_0_10_rate": 0.0,
+      "per_label": {
+        "health": {
+          "precision": 1.0,
+          "recall": 0.96875,
+          "f1": 0.9841269841269841,
+          "support": 32
+        },
+        "productivity": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 32
+        },
+        "both": {
+          "precision": 0.9411764705882353,
+          "recall": 1.0,
+          "f1": 0.9696969696969697,
+          "support": 32
+        },
+        "general": {
+          "precision": 1.0,
+          "recall": 0.96875,
+          "f1": 0.9841269841269841,
+          "support": 32
+        }
+      }
+    },
+    "per_label": {
+      "health": {
+        "precision": 1.0,
+        "recall": 0.97,
+        "f1": 0.9847715736040609,
+        "support": 100
+      },
+      "productivity": {
+        "precision": 1.0,
+        "recall": 0.99,
+        "f1": 0.9949748743718593,
+        "support": 100
+      },
+      "both": {
+        "precision": 0.9523809523809523,
+        "recall": 1.0,
+        "f1": 0.975609756097561,
+        "support": 100
+      },
+      "general": {
+        "precision": 0.9797979797979798,
+        "recall": 0.97,
+        "f1": 0.9748743718592964,
+        "support": 100
+      }
+    },
+    "errors": [
+      {
+        "id": "val0065",
+        "mode": "independent",
+        "context": "",
+        "message": "What does my sleep log look like last month?",
+        "complexity": "medium",
+        "expected": "health",
+        "predicted": "general",
+        "confidence": 0.9833,
+        "margin": 0.9677
+      },
+      {
+        "id": "val0192",
+        "mode": "independent",
+        "context": "",
+        "message": "Quick question\u2014can Nexus log both meals and daily habits?",
+        "complexity": "medium",
+        "expected": "general",
+        "predicted": "both",
+        "confidence": 0.9874,
+        "margin": 0.9760000000000001
+      },
+      {
+        "id": "val0209",
+        "mode": "independent",
+        "context": "",
+        "message": "Can Nexus log both meals and daily habits?",
+        "complexity": "medium",
+        "expected": "general",
+        "predicted": "both",
+        "confidence": 0.97,
+        "margin": 0.9408
+      },
+      {
+        "id": "val0219",
+        "mode": "independent",
+        "context": "",
+        "message": "Journal entry (3 days ago, mood: overwhelmed): felt scattered jumping between Slack and emails, thanks.",
+        "complexity": "medium",
+        "expected": "productivity",
+        "predicted": "general",
+        "confidence": 0.7325,
+        "margin": 0.47570000000000007
+      },
+      {
+        "id": "val0316",
+        "mode": "context",
+        "context": "User: Mark 'backup laptop files' completed 3 days ago. Assistant: Done, marked 'backup laptop files' completed (3 days ago).",
+        "message": "Also log my breakfast (chia pudding with mango, 360 kcal) for that same day",
+        "complexity": "high",
+        "expected": "health",
+        "predicted": "both",
+        "confidence": 0.9512,
+        "margin": 0.904
+      },
+      {
+        "id": "val0334",
+        "mode": "context",
+        "context": "Assistant: How can I help you today?",
+        "message": "Can Nexus log both meals and daily habits?",
+        "complexity": "low",
+        "expected": "general",
+        "predicted": "both",
+        "confidence": 0.9527,
+        "margin": 0.9076
+      },
+      {
+        "id": "val0345",
+        "mode": "independent",
+        "context": "",
+        "message": "Add my dinner (herb grilled trout and asparagus) and also log 7.5h sleep (yesterday), please.",
+        "complexity": "high",
+        "expected": "health",
+        "predicted": "both",
+        "confidence": 0.9352,
+        "margin": 0.8722000000000001
+      }
+    ]
+  },
+  {
+    "epochs": 5,
+    "path": "/content/nexus_laya_retrain/candidates/candidate_5_epochs",
+    "accuracy": 0.9825,
+    "macro_f1": 0.9825576439831943,
+    "independent": {
+      "count": 272,
+      "accuracy": 0.9816176470588235,
+      "macro_f1": 0.981668180234858,
+      "fallback_margin_under_0_10_rate": 0.0,
+      "per_label": {
+        "health": {
+          "precision": 1.0,
+          "recall": 0.9705882352941176,
+          "f1": 0.9850746268656716,
+          "support": 68
+        },
+        "productivity": {
+          "precision": 1.0,
+          "recall": 0.9852941176470589,
+          "f1": 0.9925925925925926,
+          "support": 68
+        },
+        "both": {
+          "precision": 0.9577464788732394,
+          "recall": 1.0,
+          "f1": 0.9784172661870503,
+          "support": 68
+        },
+        "general": {
+          "precision": 0.9705882352941176,
+          "recall": 0.9705882352941176,
+          "f1": 0.9705882352941176,
+          "support": 68
+        }
+      }
+    },
+    "context": {
+      "count": 128,
+      "accuracy": 0.984375,
+      "macro_f1": 0.9844877344877345,
+      "fallback_margin_under_0_10_rate": 0.0,
+      "per_label": {
+        "health": {
+          "precision": 1.0,
+          "recall": 0.96875,
+          "f1": 0.9841269841269841,
+          "support": 32
+        },
+        "productivity": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 32
+        },
+        "both": {
+          "precision": 0.9411764705882353,
+          "recall": 1.0,
+          "f1": 0.9696969696969697,
+          "support": 32
+        },
+        "general": {
+          "precision": 1.0,
+          "recall": 0.96875,
+          "f1": 0.9841269841269841,
+          "support": 32
+        }
+      }
+    },
+    "per_label": {
+      "health": {
+        "precision": 1.0,
+        "recall": 0.97,
+        "f1": 0.9847715736040609,
+        "support": 100
+      },
+      "productivity": {
+        "precision": 1.0,
+        "recall": 0.99,
+        "f1": 0.9949748743718593,
+        "support": 100
+      },
+      "both": {
+        "precision": 0.9523809523809523,
+        "recall": 1.0,
+        "f1": 0.975609756097561,
+        "support": 100
+      },
+      "general": {
+        "precision": 0.9797979797979798,
+        "recall": 0.97,
+        "f1": 0.9748743718592964,
+        "support": 100
+      }
+    },
+    "errors": [
+      {
+        "id": "val0065",
+        "mode": "independent",
+        "context": "",
+        "message": "What does my sleep log look like last month?",
+        "complexity": "medium",
+        "expected": "health",
+        "predicted": "general",
+        "confidence": 0.9889,
+        "margin": 0.9785
+      },
+      {
+        "id": "val0192",
+        "mode": "independent",
+        "context": "",
+        "message": "Quick question\u2014can Nexus log both meals and daily habits?",
+        "complexity": "medium",
+        "expected": "general",
+        "predicted": "both",
+        "confidence": 0.992,
+        "margin": 0.9847
+      },
+      {
+        "id": "val0209",
+        "mode": "independent",
+        "context": "",
+        "message": "Can Nexus log both meals and daily habits?",
+        "complexity": "medium",
+        "expected": "general",
+        "predicted": "both",
+        "confidence": 0.9824,
+        "margin": 0.9653
+      },
+      {
+        "id": "val0219",
+        "mode": "independent",
+        "context": "",
+        "message": "Journal entry (3 days ago, mood: overwhelmed): felt scattered jumping between Slack and emails, thanks.",
+        "complexity": "medium",
+        "expected": "productivity",
+        "predicted": "general",
+        "confidence": 0.6637,
+        "margin": 0.34209999999999996
+      },
+      {
+        "id": "val0316",
+        "mode": "context",
+        "context": "User: Mark 'backup laptop files' completed 3 days ago. Assistant: Done, marked 'backup laptop files' completed (3 days ago).",
+        "message": "Also log my breakfast (chia pudding with mango, 360 kcal) for that same day",
+        "complexity": "high",
+        "expected": "health",
+        "predicted": "both",
+        "confidence": 0.7531,
+        "margin": 0.5111
+      },
+      {
+        "id": "val0334",
+        "mode": "context",
+        "context": "Assistant: How can I help you today?",
+        "message": "Can Nexus log both meals and daily habits?",
+        "complexity": "low",
+        "expected": "general",
+        "predicted": "both",
+        "confidence": 0.9645,
+        "margin": 0.9314
+      },
+      {
+        "id": "val0345",
+        "mode": "independent",
+        "context": "",
+        "message": "Add my dinner (herb grilled trout and asparagus) and also log 7.5h sleep (yesterday), please.",
+        "complexity": "high",
+        "expected": "health",
+        "predicted": "both",
+        "confidence": 0.9089,
+        "margin": 0.8202
+      }
+    ]
+  },
+  {
+    "epochs": 6,
+    "path": "/content/nexus_laya_retrain/candidates/candidate_6_epochs",
+    "accuracy": 0.9825,
+    "macro_f1": 0.9825576439831943,
+    "independent": {
+      "count": 272,
+      "accuracy": 0.9816176470588235,
+      "macro_f1": 0.981668180234858,
+      "fallback_margin_under_0_10_rate": 0.0,
+      "per_label": {
+        "health": {
+          "precision": 1.0,
+          "recall": 0.9705882352941176,
+          "f1": 0.9850746268656716,
+          "support": 68
+        },
+        "productivity": {
+          "precision": 1.0,
+          "recall": 0.9852941176470589,
+          "f1": 0.9925925925925926,
+          "support": 68
+        },
+        "both": {
+          "precision": 0.9577464788732394,
+          "recall": 1.0,
+          "f1": 0.9784172661870503,
+          "support": 68
+        },
+        "general": {
+          "precision": 0.9705882352941176,
+          "recall": 0.9705882352941176,
+          "f1": 0.9705882352941176,
+          "support": 68
+        }
+      }
+    },
+    "context": {
+      "count": 128,
+      "accuracy": 0.984375,
+      "macro_f1": 0.9844877344877345,
+      "fallback_margin_under_0_10_rate": 0.0,
+      "per_label": {
+        "health": {
+          "precision": 1.0,
+          "recall": 0.96875,
+          "f1": 0.9841269841269841,
+          "support": 32
+        },
+        "productivity": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 32
+        },
+        "both": {
+          "precision": 0.9411764705882353,
+          "recall": 1.0,
+          "f1": 0.9696969696969697,
+          "support": 32
+        },
+        "general": {
+          "precision": 1.0,
+          "recall": 0.96875,
+          "f1": 0.9841269841269841,
+          "support": 32
+        }
+      }
+    },
+    "per_label": {
+      "health": {
+        "precision": 1.0,
+        "recall": 0.97,
+        "f1": 0.9847715736040609,
+        "support": 100
+      },
+      "productivity": {
+        "precision": 1.0,
+        "recall": 0.99,
+        "f1": 0.9949748743718593,
+        "support": 100
+      },
+      "both": {
+        "precision": 0.9523809523809523,
+        "recall": 1.0,
+        "f1": 0.975609756097561,
+        "support": 100
+      },
+      "general": {
+        "precision": 0.9797979797979798,
+        "recall": 0.97,
+        "f1": 0.9748743718592964,
+        "support": 100
+      }
+    },
+    "errors": [
+      {
+        "id": "val0065",
+        "mode": "independent",
+        "context": "",
+        "message": "What does my sleep log look like last month?",
+        "complexity": "medium",
+        "expected": "health",
+        "predicted": "general",
+        "confidence": 0.9892,
+        "margin": 0.9793
+      },
+      {
+        "id": "val0192",
+        "mode": "independent",
+        "context": "",
+        "message": "Quick question\u2014can Nexus log both meals and daily habits?",
+        "complexity": "medium",
+        "expected": "general",
+        "predicted": "both",
+        "confidence": 0.9789,
+        "margin": 0.9593
+      },
+      {
+        "id": "val0209",
+        "mode": "independent",
+        "context": "",
+        "message": "Can Nexus log both meals and daily habits?",
+        "complexity": "medium",
+        "expected": "general",
+        "predicted": "both",
+        "confidence": 0.8415,
+        "margin": 0.6855
+      },
+      {
+        "id": "val0219",
+        "mode": "independent",
+        "context": "",
+        "message": "Journal entry (3 days ago, mood: overwhelmed): felt scattered jumping between Slack and emails, thanks.",
+        "complexity": "medium",
+        "expected": "productivity",
+        "predicted": "general",
+        "confidence": 0.6432,
+        "margin": 0.3031
+      },
+      {
+        "id": "val0316",
+        "mode": "context",
+        "context": "User: Mark 'backup laptop files' completed 3 days ago. Assistant: Done, marked 'backup laptop files' completed (3 days ago).",
+        "message": "Also log my breakfast (chia pudding with mango, 360 kcal) for that same day",
+        "complexity": "high",
+        "expected": "health",
+        "predicted": "both",
+        "confidence": 0.9451,
+        "margin": 0.8928
+      },
+      {
+        "id": "val0334",
+        "mode": "context",
+        "context": "Assistant: How can I help you today?",
+        "message": "Can Nexus log both meals and daily habits?",
+        "complexity": "low",
+        "expected": "general",
+        "predicted": "both",
+        "confidence": 0.8981,
+        "margin": 0.8019000000000001
+      },
+      {
+        "id": "val0345",
+        "mode": "independent",
+        "context": "",
+        "message": "Add my dinner (herb grilled trout and asparagus) and also log 7.5h sleep (yesterday), please.",
+        "complexity": "high",
+        "expected": "health",
+        "predicted": "both",
+        "confidence": 0.9598,
+        "margin": 0.9221
+      }
+    ]
+  },
+  {
+    "epochs": 7,
+    "path": "/content/nexus_laya_retrain/candidates/candidate_7_epochs",
+    "accuracy": 0.9825,
+    "macro_f1": 0.9825576439831943,
+    "independent": {
+      "count": 272,
+      "accuracy": 0.9816176470588235,
+      "macro_f1": 0.981668180234858,
+      "fallback_margin_under_0_10_rate": 0.0,
+      "per_label": {
+        "health": {
+          "precision": 1.0,
+          "recall": 0.9705882352941176,
+          "f1": 0.9850746268656716,
+          "support": 68
+        },
+        "productivity": {
+          "precision": 1.0,
+          "recall": 0.9852941176470589,
+          "f1": 0.9925925925925926,
+          "support": 68
+        },
+        "both": {
+          "precision": 0.9577464788732394,
+          "recall": 1.0,
+          "f1": 0.9784172661870503,
+          "support": 68
+        },
+        "general": {
+          "precision": 0.9705882352941176,
+          "recall": 0.9705882352941176,
+          "f1": 0.9705882352941176,
+          "support": 68
+        }
+      }
+    },
+    "context": {
+      "count": 128,
+      "accuracy": 0.984375,
+      "macro_f1": 0.9844877344877345,
+      "fallback_margin_under_0_10_rate": 0.0,
+      "per_label": {
+        "health": {
+          "precision": 1.0,
+          "recall": 0.96875,
+          "f1": 0.9841269841269841,
+          "support": 32
+        },
+        "productivity": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 32
+        },
+        "both": {
+          "precision": 0.9411764705882353,
+          "recall": 1.0,
+          "f1": 0.9696969696969697,
+          "support": 32
+        },
+        "general": {
+          "precision": 1.0,
+          "recall": 0.96875,
+          "f1": 0.9841269841269841,
+          "support": 32
+        }
+      }
+    },
+    "per_label": {
+      "health": {
+        "precision": 1.0,
+        "recall": 0.97,
+        "f1": 0.9847715736040609,
+        "support": 100
+      },
+      "productivity": {
+        "precision": 1.0,
+        "recall": 0.99,
+        "f1": 0.9949748743718593,
+        "support": 100
+      },
+      "both": {
+        "precision": 0.9523809523809523,
+        "recall": 1.0,
+        "f1": 0.975609756097561,
+        "support": 100
+      },
+      "general": {
+        "precision": 0.9797979797979798,
+        "recall": 0.97,
+        "f1": 0.9748743718592964,
+        "support": 100
+      }
+    },
+    "errors": [
+      {
+        "id": "val0065",
+        "mode": "independent",
+        "context": "",
+        "message": "What does my sleep log look like last month?",
+        "complexity": "medium",
+        "expected": "health",
+        "predicted": "general",
+        "confidence": 0.9505,
+        "margin": 0.9032
+      },
+      {
+        "id": "val0192",
+        "mode": "independent",
+        "context": "",
+        "message": "Quick question\u2014can Nexus log both meals and daily habits?",
+        "complexity": "medium",
+        "expected": "general",
+        "predicted": "both",
+        "confidence": 0.9967,
+        "margin": 0.9939
+      },
+      {
+        "id": "val0209",
+        "mode": "independent",
+        "context": "",
+        "message": "Can Nexus log both meals and daily habits?",
+        "complexity": "medium",
+        "expected": "general",
+        "predicted": "both",
+        "confidence": 0.9847,
+        "margin": 0.9701000000000001
+      },
+      {
+        "id": "val0219",
+        "mode": "independent",
+        "context": "",
+        "message": "Journal entry (3 days ago, mood: overwhelmed): felt scattered jumping between Slack and emails, thanks.",
+        "complexity": "medium",
+        "expected": "productivity",
+        "predicted": "general",
+        "confidence": 0.5477,
+        "margin": 0.11969999999999997
+      },
+      {
+        "id": "val0316",
+        "mode": "context",
+        "context": "User: Mark 'backup laptop files' completed 3 days ago. Assistant: Done, marked 'backup laptop files' completed (3 days ago).",
+        "message": "Also log my breakfast (chia pudding with mango, 360 kcal) for that same day",
+        "complexity": "high",
+        "expected": "health",
+        "predicted": "both",
+        "confidence": 0.988,
+        "margin": 0.9769
+      },
+      {
+        "id": "val0334",
+        "mode": "context",
+        "context": "Assistant: How can I help you today?",
+        "message": "Can Nexus log both meals and daily habits?",
+        "complexity": "low",
+        "expected": "general",
+        "predicted": "both",
+        "confidence": 0.9754,
+        "margin": 0.9526
+      },
+      {
+        "id": "val0345",
+        "mode": "independent",
+        "context": "",
+        "message": "Add my dinner (herb grilled trout and asparagus) and also log 7.5h sleep (yesterday), please.",
+        "complexity": "high",
+        "expected": "health",
+        "predicted": "both",
+        "confidence": 0.992,
+        "margin": 0.9843999999999999
+      }
+    ]
+  },
+  {
+    "epochs": 8,
+    "path": "/content/nexus_laya_retrain/candidates/candidate_8_epochs",
+    "accuracy": 0.9825,
+    "macro_f1": 0.9825576439831943,
+    "independent": {
+      "count": 272,
+      "accuracy": 0.9816176470588235,
+      "macro_f1": 0.981668180234858,
+      "fallback_margin_under_0_10_rate": 0.0,
+      "per_label": {
+        "health": {
+          "precision": 1.0,
+          "recall": 0.9705882352941176,
+          "f1": 0.9850746268656716,
+          "support": 68
+        },
+        "productivity": {
+          "precision": 1.0,
+          "recall": 0.9852941176470589,
+          "f1": 0.9925925925925926,
+          "support": 68
+        },
+        "both": {
+          "precision": 0.9577464788732394,
+          "recall": 1.0,
+          "f1": 0.9784172661870503,
+          "support": 68
+        },
+        "general": {
+          "precision": 0.9705882352941176,
+          "recall": 0.9705882352941176,
+          "f1": 0.9705882352941176,
+          "support": 68
+        }
+      }
+    },
+    "context": {
+      "count": 128,
+      "accuracy": 0.984375,
+      "macro_f1": 0.9844877344877345,
+      "fallback_margin_under_0_10_rate": 0.0,
+      "per_label": {
+        "health": {
+          "precision": 1.0,
+          "recall": 0.96875,
+          "f1": 0.9841269841269841,
+          "support": 32
+        },
+        "productivity": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 32
+        },
+        "both": {
+          "precision": 0.9411764705882353,
+          "recall": 1.0,
+          "f1": 0.9696969696969697,
+          "support": 32
+        },
+        "general": {
+          "precision": 1.0,
+          "recall": 0.96875,
+          "f1": 0.9841269841269841,
+          "support": 32
+        }
+      }
+    },
+    "per_label": {
+      "health": {
+        "precision": 1.0,
+        "recall": 0.97,
+        "f1": 0.9847715736040609,
+        "support": 100
+      },
+      "productivity": {
+        "precision": 1.0,
+        "recall": 0.99,
+        "f1": 0.9949748743718593,
+        "support": 100
+      },
+      "both": {
+        "precision": 0.9523809523809523,
+        "recall": 1.0,
+        "f1": 0.975609756097561,
+        "support": 100
+      },
+      "general": {
+        "precision": 0.9797979797979798,
+        "recall": 0.97,
+        "f1": 0.9748743718592964,
+        "support": 100
+      }
+    },
+    "errors": [
+      {
+        "id": "val0065",
+        "mode": "independent",
+        "context": "",
+        "message": "What does my sleep log look like last month?",
+        "complexity": "medium",
+        "expected": "health",
+        "predicted": "general",
+        "confidence": 0.9089,
+        "margin": 0.8224
+      },
+      {
+        "id": "val0192",
+        "mode": "independent",
+        "context": "",
+        "message": "Quick question\u2014can Nexus log both meals and daily habits?",
+        "complexity": "medium",
+        "expected": "general",
+        "predicted": "both",
+        "confidence": 0.9238,
+        "margin": 0.8549
+      },
+      {
+        "id": "val0209",
+        "mode": "independent",
+        "context": "",
+        "message": "Can Nexus log both meals and daily habits?",
+        "complexity": "medium",
+        "expected": "general",
+        "predicted": "both",
+        "confidence": 0.7046,
+        "margin": 0.4152
+      },
+      {
+        "id": "val0219",
+        "mode": "independent",
+        "context": "",
+        "message": "Journal entry (3 days ago, mood: overwhelmed): felt scattered jumping between Slack and emails, thanks.",
+        "complexity": "medium",
+        "expected": "productivity",
+        "predicted": "general",
+        "confidence": 0.5443,
+        "margin": 0.11959999999999998
+      },
+      {
+        "id": "val0316",
+        "mode": "context",
+        "context": "User: Mark 'backup laptop files' completed 3 days ago. Assistant: Done, marked 'backup laptop files' completed (3 days ago).",
+        "message": "Also log my breakfast (chia pudding with mango, 360 kcal) for that same day",
+        "complexity": "high",
+        "expected": "health",
+        "predicted": "both",
+        "confidence": 0.9827,
+        "margin": 0.9664
+      },
+      {
+        "id": "val0334",
+        "mode": "context",
+        "context": "Assistant: How can I help you today?",
+        "message": "Can Nexus log both meals and daily habits?",
+        "complexity": "low",
+        "expected": "general",
+        "predicted": "both",
+        "confidence": 0.8649,
+        "margin": 0.7409
+      },
+      {
+        "id": "val0345",
+        "mode": "independent",
+        "context": "",
+        "message": "Add my dinner (herb grilled trout and asparagus) and also log 7.5h sleep (yesterday), please.",
+        "complexity": "high",
+        "expected": "health",
+        "predicted": "both",
+        "confidence": 0.974,
+        "margin": 0.9490999999999999
+      }
+    ]
+  }
+]

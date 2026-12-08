@@ -1,12 +1,12 @@
 {
   "request_type": {
     "type": "choice",
-    "instructions": "Route by what the user wants Nexus to do. The requested action has higher priority than the topic. A habit, routine, reminder, plan, task, or goal is productivity even when it mentions exercise, food, water, sleep, or wellness. Choose both only when two separate actions are requested.",
+    "instructions": "Classify by requested action, not topic. Habits, reminders, tasks, and goals are productivity even if health-themed. Use both only when two separate domain actions are requested.",
     "criteria": {
-      "health": "Choose only when the user wants to log, retrieve, review, or plan a health activity. Health facts are workouts already done, meals already eaten, sleep already completed, recovery, nutrition, or health history. Do not choose health for general health knowledge that does not need the user's own data, such as exercise form, nutrition facts, or what to eat before a run. Do not choose health for creating habits, routines, reminders, tasks, plans, or goals.",
-      "productivity": "Choose when the user wants to create, start, change, schedule, complete, or review a habit, routine, reminder, task, plan, goal, project, or reflection. This rule overrides the topic. Example: create a daily habit of walking for 30 minutes is productivity, not health.",
-      "both": "Choose only when the request needs one health action and one productivity action. Example: log today's 30 minute walk and create a daily walking habit. A health related habit alone is not both.",
-      "general": "Choose when the user is greeting Nexus, asking what Nexus can do, making casual conversation, or asking a general question that does not need health or productivity data, logging, planning, or actions. This includes general health or productivity knowledge, such as exercise form, nutrition facts, or generic productivity advice. Examples: hi, hello, thank you, what can this app help me with?, or what should I eat before a run?"
+      "health": "Log, retrieve, review, or plan personal workouts, meals, sleep, or health history. Not general health knowledge or habits.",
+      "productivity": "Create, update, complete, or review tasks, reminders, habits, routines, goals, or reflections, even on health topics.",
+      "both": "Requires both a real health action/retrieval and a real productivity action/retrieval (e.g., log a run and add a daily habit).",
+      "general": "Greetings, thanks, app capabilities, casual chat, or general health/productivity knowledge needing no personal data or actions."
     }
   }
 }

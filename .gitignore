@@ -6,3 +6,4 @@ __pycache__/
 *.py[cod]
 evals/component_evals/database_snapshot_user_2.json
 evals/component_evals/results/
+evals/pipeline_evals/results/

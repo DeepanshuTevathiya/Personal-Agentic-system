@@ -11,7 +11,7 @@
   "amp_dtype": "bf16",
   "model_name": "rl-agent",
   "temperature": [
-    2.6444156169891357,
+    2.2788119316101074,
     1.0,
     1.0
   ],
@@ -22,7 +22,7 @@
     "world_size": 1,
     "fine_tuned_from_checkpoint": false,
     "laya_train": {
-      "epochs": 8,
+      "epochs": 4,
       "micro_batch": 8,
       "grad_accum": 8,
       "encoder_lr": 1e-05,
@@ -61,11 +61,11 @@
     },
     "laya_train_calibration": {
       "choice": {
-        "items": 140,
-        "temperature": 2.6444156169891357,
+        "items": 200,
+        "temperature": 2.2788119316101074,
         "issues": [],
-        "accuracy": 0.9928571428571429,
-        "mean_confidence": 0.9839121415605465
+        "accuracy": 0.995,
+        "mean_confidence": 0.9945022092511454
       },
       "score": {
         "items": 0,
@@ -82,63 +82,63 @@
       "eval_source": "calibration_slice",
       "eval_mode": "in_sample_calibration",
       "is_held_out": false,
-      "eval_items": 140,
+      "eval_items": 200,
       "note": "Metrics reflect in-sample calibration fit, not independent held-out evaluation. Provide --eval for held-out validation.",
       "before": {
-        "items": 140,
-        "loss": 1.3951,
-        "accuracy": 0.3286,
-        "mean_confidence": 0.4812,
-        "ece": 0.1557,
-        "brier": 0.767,
-        "brier_top1": 0.2614,
+        "items": 200,
+        "loss": 1.1926,
+        "accuracy": 0.615,
+        "mean_confidence": 0.8084,
+        "ece": 0.2021,
+        "brier": 0.5751,
+        "brier_top1": 0.2536,
         "by_type": {
           "choice": {
-            "items": 140,
-            "loss": 1.3951,
-            "accuracy": 0.3286,
-            "mean_confidence": 0.4812,
-            "ece": 0.1557,
-            "brier": 0.767,
-            "brier_top1": 0.2614
+            "items": 200,
+            "loss": 1.1926,
+            "accuracy": 0.615,
+            "mean_confidence": 0.8084,
+            "ece": 0.2021,
+            "brier": 0.5751,
+            "brier_top1": 0.2536
           }
         }
       },
       "after": {
-        "items": 140,
-        "loss": 0.0527,
-        "accuracy": 0.9929,
-        "mean_confidence": 0.9839,
-        "ece": 0.014,
-        "brier": 0.0217,
-        "brier_top1": 0.0111,
+        "items": 200,
+        "loss": 0.0298,
+        "accuracy": 0.995,
+        "mean_confidence": 0.9945,
+        "ece": 0.0022,
+        "brier": 0.0102,
+        "brier_top1": 0.0051,
         "by_type": {
           "choice": {
-            "items": 140,
-            "loss": 0.0527,
-            "accuracy": 0.9929,
-            "mean_confidence": 0.9839,
-            "ece": 0.014,
-            "brier": 0.0217,
-            "brier_top1": 0.0111
+            "items": 200,
+            "loss": 0.0298,
+            "accuracy": 0.995,
+            "mean_confidence": 0.9945,
+            "ece": 0.0022,
+            "brier": 0.0102,
+            "brier_top1": 0.0051
           }
         }
       },
       "comparison": {
-        "delta_accuracy": 0.6643,
-        "delta_loss": -1.3424,
-        "delta_ece": -0.1417,
-        "delta_brier": -0.7453,
-        "delta_brier_top1": -0.2503,
-        "delta_mean_confidence": 0.5027
+        "delta_accuracy": 0.38,
+        "delta_loss": -1.1628,
+        "delta_ece": -0.1999,
+        "delta_brier": -0.5649,
+        "delta_brier_top1": -0.2485,
+        "delta_mean_confidence": 0.1861
       },
       "calibration": {
         "choice": {
-          "items": 140,
-          "temperature": 2.6444156169891357,
+          "items": 200,
+          "temperature": 2.2788119316101074,
           "issues": [],
-          "accuracy": 0.9928571428571429,
-          "mean_confidence": 0.9839121415605465
+          "accuracy": 0.995,
+          "mean_confidence": 0.9945022092511454
         },
         "score": {
           "items": 0,
@@ -152,10 +152,10 @@
         }
       },
       "abstention_thresholds": {
-        "choice:3-5": 0.5358
+        "choice:3-5": 0.8582
       },
       "training": {
-        "epochs": 8,
+        "epochs": 4,
         "micro_batch": 8,
         "grad_accum": 8,
         "encoder_lr": 1e-05,
@@ -194,7 +194,7 @@
       }
     },
     "abstention_thresholds": {
-      "choice:3-5": 0.5358
+      "choice:3-5": 0.8582
     }
   },
   "fine_tuned": true

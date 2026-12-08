@@ -1,0 +1,221 @@
+{
+  "selected_epochs": 4,
+  "model_path": "/content/nexus_laya_retrain/candidates/candidate_4_epochs",
+  "validation_accuracy": 0.9825,
+  "validation_macro_f1": 0.9825576439831943,
+  "test_accuracy": 0.9725,
+  "test_macro_f1": 0.972513527143291,
+  "test_independent": {
+    "count": 272,
+    "accuracy": 0.9595588235294118,
+    "macro_f1": 0.9595765175434984,
+    "fallback_margin_under_0_10_rate": 0.003676470588235294,
+    "per_label": {
+      "health": {
+        "precision": 1.0,
+        "recall": 0.9264705882352942,
+        "f1": 0.9618320610687023,
+        "support": 68
+      },
+      "productivity": {
+        "precision": 0.9565217391304348,
+        "recall": 0.9705882352941176,
+        "f1": 0.9635036496350365,
+        "support": 68
+      },
+      "both": {
+        "precision": 0.918918918918919,
+        "recall": 1.0,
+        "f1": 0.9577464788732395,
+        "support": 68
+      },
+      "general": {
+        "precision": 0.9696969696969697,
+        "recall": 0.9411764705882353,
+        "f1": 0.955223880597015,
+        "support": 68
+      }
+    }
+  },
+  "test_context": {
+    "count": 128,
+    "accuracy": 1.0,
+    "macro_f1": 1.0,
+    "fallback_margin_under_0_10_rate": 0.0,
+    "per_label": {
+      "health": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 32
+      },
+      "productivity": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 32
+      },
+      "both": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 32
+      },
+      "general": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 32
+      }
+    }
+  },
+  "test_per_label": {
+    "health": {
+      "precision": 1.0,
+      "recall": 0.95,
+      "f1": 0.9743589743589743,
+      "support": 100
+    },
+    "productivity": {
+      "precision": 0.9702970297029703,
+      "recall": 0.98,
+      "f1": 0.9751243781094527,
+      "support": 100
+    },
+    "both": {
+      "precision": 0.9433962264150944,
+      "recall": 1.0,
+      "f1": 0.970873786407767,
+      "support": 100
+    },
+    "general": {
+      "precision": 0.9795918367346939,
+      "recall": 0.96,
+      "f1": 0.9696969696969697,
+      "support": 100
+    }
+  },
+  "test_errors": [
+    {
+      "id": "te0125",
+      "mode": "independent",
+      "context": "",
+      "message": "Show my rock climbing sessions over the last 10 days, please.",
+      "complexity": "low",
+      "expected": "health",
+      "predicted": "productivity",
+      "confidence": 0.5113,
+      "margin": 0.04799999999999999
+    },
+    {
+      "id": "te0175",
+      "mode": "independent",
+      "context": "",
+      "message": "Hllo Nexus, organize my security compliance work: prioritize 'clean bike chain', move 'ship release notes' to 2026-12-27, and save a reflection, thanks.",
+      "complexity": "high",
+      "expected": "productivity",
+      "predicted": "both",
+      "confidence": 0.7619,
+      "margin": 0.5527
+    },
+    {
+      "id": "te0212",
+      "mode": "independent",
+      "context": "",
+      "message": "Quick one: feeling unmotivated and blue today; just wanted to chat without logging anything.",
+      "complexity": "high",
+      "expected": "general",
+      "predicted": "productivity",
+      "confidence": 0.5846,
+      "margin": 0.2213
+    },
+    {
+      "id": "te0225",
+      "mode": "independent",
+      "context": "",
+      "message": "Can you help me review both sleep and pending tasks?",
+      "complexity": "medium",
+      "expected": "general",
+      "predicted": "both",
+      "confidence": 0.9979,
+      "margin": 0.9967
+    },
+    {
+      "id": "te0251",
+      "mode": "independent",
+      "context": "",
+      "message": "Hllo Nexus, I did 15 mins of tempo run yesterday, thanks.",
+      "complexity": "low",
+      "expected": "health",
+      "predicted": "productivity",
+      "confidence": 0.8622,
+      "margin": 0.8029999999999999
+    },
+    {
+      "id": "te0254",
+      "mode": "independent",
+      "context": "",
+      "message": "Record 6.5 hours of sleep last night and show my workouts this week.",
+      "complexity": "high",
+      "expected": "health",
+      "predicted": "both",
+      "confidence": 0.8913,
+      "margin": 0.7833
+    },
+    {
+      "id": "te0257",
+      "mode": "independent",
+      "context": "",
+      "message": "Hllo Nexus, how has my tempo run frequency changed this month?",
+      "complexity": "high",
+      "expected": "health",
+      "predicted": "general",
+      "confidence": 0.5828,
+      "margin": 0.19339999999999996
+    },
+    {
+      "id": "te0276",
+      "mode": "independent",
+      "context": "",
+      "message": "Can you set a goal to hit 9,000 steps five days a week?",
+      "complexity": "high",
+      "expected": "productivity",
+      "predicted": "general",
+      "confidence": 0.9073,
+      "margin": 0.8196
+    },
+    {
+      "id": "te0294",
+      "mode": "independent",
+      "context": "",
+      "message": "Quick question\u2014can you help me review both sleep and pending tasks?",
+      "complexity": "medium",
+      "expected": "general",
+      "predicted": "both",
+      "confidence": 0.9979,
+      "margin": 0.997
+    },
+    {
+      "id": "te0354",
+      "mode": "independent",
+      "context": "",
+      "message": "Quick question\u2014do you store my reflections and workouts?",
+      "complexity": "medium",
+      "expected": "general",
+      "predicted": "both",
+      "confidence": 0.8495,
+      "margin": 0.7217
+    },
+    {
+      "id": "te0358",
+      "mode": "independent",
+      "context": "",
+      "message": "Record 7.5 hours of sleep last night and show my workouts over the past 3 weeks, thanks.",
+      "complexity": "high",
+      "expected": "health",
+      "predicted": "both",
+      "confidence": 0.8384,
+      "margin": 0.6778000000000001
+    }
+  ]
+}

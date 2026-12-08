@@ -9,6 +9,7 @@ from langchain_core.messages import HumanMessage
 from pydantic import BaseModel, Field
 from typing import Literal
 from functools import lru_cache
+import json
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -32,56 +33,39 @@ def get_request_router() -> Router:
         models={"nexus_router": str(MODEL_DIR)}
     )
 
-ROUTING_QUESTIONS = {
-    "request_type": {
-        "type": "choice",
-        "instructions": (
-            "Route by what the user wants Nexus to do. The requested "
-            "action has higher priority than the topic. A habit, routine, "
-            "reminder, plan, task, or goal is productivity even when it "
-            "mentions exercise, food, water, sleep, or wellness. Choose "
-            "both only when two separate actions are requested."
-        ),
-        "criteria": {
-            "health": (
-                "Choose only when the user wants to log, retrieve, review, "
-                "or plan a health activity. Health facts are "
-                "workouts already done, meals already eaten, sleep already "
-                "completed, recovery, nutrition, or health history. Do not "
-                "choose health for general health knowledge that does not "
-                "need the user's own data, such as exercise form, nutrition "
-                "facts, or what to eat before a run. Do not choose health "
-                "for creating habits, routines, reminders, tasks, plans, or goals."
-            ),
-            "productivity": (
-                "Choose when the user wants to create, start, change, "
-                "schedule, complete, or review a habit, routine, reminder, "
-                "task, plan, goal, project, or reflection. This rule "
-                "overrides the topic. Example: create a daily habit of "
-                "walking for 30 minutes is productivity, not health."
-            ),
-            "both": (
-                "Choose only when the request needs one health action and "
-                "one productivity action. Example: log today's 30 minute "
-                "walk and create a daily walking habit. A health related "
-                "habit alone is not both."
-            ),
-            "general": (
-                "Choose when the user is greeting Nexus, asking what Nexus can do, "
-                "making casual conversation, or asking a general question that does "
-                "not need health or productivity data, logging, planning, or actions. "
-                "This includes general health or productivity knowledge, such as "
-                "exercise form, nutrition facts, or generic productivity advice. "
-                "Examples: hi, hello, thank you, what can this app help me with?, "
-                "or what should I eat before a run?"
-            ),
-        },
-    },
-}
+ROUTING_QUESTIONS = json.loads(
+    (MODEL_DIR / "questions.json").read_text(encoding="utf-8")
+)
 
-def laya_route(user_message: str) -> tuple[str, dict[str, float], float]:
+# Formating msg history according to Laya format.
+def format_laya_input(user_message: str, conversation_history: list | None = None) -> str:
+    """Format recent turns identically to training and laya_eval.py."""
+    msg = user_message.strip()
+    if not conversation_history:
+        return msg
+
+    turns = []
+    # Keep the last 2 turns (up to 4 messages) and cap length to stay within max_len=1024
+    for m in conversation_history[-4:]:
+        role = "User" if isinstance(m, HumanMessage) else "Assistant"
+        text = " ".join(str(m.content).split())
+        if len(text) > 300:
+            text = text[:297] + "..."
+        turns.append(f"{role}: {text}")
+
+    context = " ".join(turns).strip()
+    if not context:
+        return msg
+
+    return (
+        f"Conversation context (older turns first):\n{context}\n\n"
+        f"Latest user message:\n{msg}"
+    )
+
+def laya_route(user_message: str, conversation_history: list | None = None,) -> tuple[str, dict[str, float], float]:
+    laya_input = format_laya_input(user_message, conversation_history)
     result = get_request_router().predict(
-        {"user_message": user_message},
+        {"user_message": laya_input},
         ROUTING_QUESTIONS,
         model="nexus_router"
     )
@@ -160,10 +144,10 @@ def route(state: AssistantState) -> Literal[
 ]:
     user_message = str(state.messages[-1].content)
 
-    laya_type, probabilities, margin = laya_route(user_message)
-
     history = build_clean_history(state.messages, max_turns=4)
     conversation_history = history[:-1]
+
+    laya_type, probabilities, margin = laya_route(user_message, conversation_history)
 
     if margin < 0.10:
         request_type = groq_route(user_message, conversation_history)

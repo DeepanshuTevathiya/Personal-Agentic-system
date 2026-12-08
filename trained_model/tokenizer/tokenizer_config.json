@@ -7,6 +7,7 @@
   "extra_1": "<end_of_turn>",
   "local_files_only": false,
   "mask_token": "<mask>",
+  "max_length": 48,
   "model_input_names": [
     "input_ids",
     "attention_mask"
@@ -20,6 +21,9 @@
   "padding_side": "right",
   "sep_token": "<eos>",
   "spaces_between_special_tokens": false,
+  "stride": 0,
   "tokenizer_class": "PreTrainedTokenizerFast",
+  "truncation_side": "right",
+  "truncation_strategy": "longest_first",
   "unk_token": "<unk>"
 }

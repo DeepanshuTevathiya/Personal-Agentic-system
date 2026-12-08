@@ -1,0 +1,239 @@
+[
+  {
+    "id": "pipe01",
+    "name": "single_health_workout_write",
+    "turns": [
+      {
+        "input": "Log a 40-minute cycling workout today, burned 350 calories.",
+        "expected_route": "health",
+        "expected_db_writes": {"workouts": 1},
+        "expected_db_updates": {},
+        "expected_memory_ops": ["store"],
+        "expected_field_checks": [
+          {"table": "workouts", "field": "duration_minutes", "value": 40}
+        ],
+        "expected_behavior": "Confirms saving a 40-minute cycling workout today (~350 calories) in plain language without raw JSON or IDs."
+      }
+    ]
+  },
+  {
+    "id": "pipe02",
+    "name": "single_health_fractional_sleep_write",
+    "turns": [
+      {
+        "input": "I slept 7.5 hours last night and quality was good. Please log it.",
+        "expected_route": "health",
+        "expected_db_writes": {"sleep_logs": 1},
+        "expected_db_updates": {},
+        "expected_memory_ops": ["store"],
+        "expected_field_checks": [
+          {"table": "sleep_logs", "field": "sleep_hours", "value": 7.5}
+        ],
+        "expected_behavior": "Confirms logging 7.5 hours of good-quality sleep for today/last night cleanly without raw IDs or JSON."
+      }
+    ]
+  },
+  {
+    "id": "pipe03",
+    "name": "single_health_meal_write",
+    "turns": [
+      {
+        "input": "Log dinner: baked salmon with rice, around 640 calories.",
+        "expected_route": "health",
+        "expected_db_writes": {"meals": 1},
+        "expected_db_updates": {},
+        "expected_memory_ops": ["store"],
+        "expected_field_checks": [
+          {"table": "meals", "field": "calories", "value": 640}
+        ],
+        "expected_behavior": "Confirms logging dinner (baked salmon with rice, 640 calories) in plain language."
+      }
+    ]
+  },
+  {
+    "id": "pipe04",
+    "name": "single_health_retrieval_user_isolated",
+    "turns": [
+      {
+        "input": "What workouts have I logged recently?",
+        "expected_route": "health",
+        "expected_db_writes": {},
+        "expected_db_updates": {},
+        "expected_memory_ops": ["retrieve"],
+        "expected_response_contains": ["running"],
+        "expected_behavior": "Summarizes the user's running workout (35 minutes, 310 calories, 2026-12-06) concisely without mentioning any other user's data or raw IDs."
+      }
+    ]
+  },
+  {
+    "id": "pipe05",
+    "name": "single_productivity_task_write",
+    "turns": [
+      {
+        "input": "Create a high-priority task to submit my tax documents, due 2026-12-18.",
+        "expected_route": "productivity",
+        "expected_db_writes": {"tasks": 1},
+        "expected_db_updates": {},
+        "expected_memory_ops": ["store"],
+        "expected_field_checks": [
+          {"table": "tasks", "field": "due_date", "value": "2026-12-18"}
+        ],
+        "expected_behavior": "Confirms creating the task to submit tax documents with due date 2026-12-18 in plain language."
+      }
+    ]
+  },
+  {
+    "id": "pipe06",
+    "name": "health_themed_habit_routes_to_productivity",
+    "turns": [
+      {
+        "input": "Create a daily habit to drink 2.5L of water.",
+        "expected_route": "productivity",
+        "expected_db_writes": {"habits": 1},
+        "expected_db_updates": {},
+        "expected_memory_ops": ["store"],
+        "expected_field_checks": [
+          {"table": "habits", "field": "frequency", "value": "daily"}
+        ],
+        "expected_behavior": "Confirms creating a daily hydration/water habit in plain language."
+      }
+    ]
+  },
+  {
+    "id": "pipe07",
+    "name": "two_step_retrieve_then_complete_task",
+    "turns": [
+      {
+        "input": "Mark my 'Finish quarterly report' task as completed.",
+        "expected_route": "productivity",
+        "expected_db_writes": {},
+        "expected_db_updates": {"tasks": 1},
+        "expected_memory_ops": ["retrieve", "update"],
+        "expected_field_checks": [
+          {"table": "tasks", "id": 101, "field": "status", "value": "completed"}
+        ],
+        "expected_behavior": "Confirms that the 'Finish quarterly report' task has been marked completed without showing internal task IDs."
+      }
+    ]
+  },
+  {
+    "id": "pipe08",
+    "name": "clarification_missing_due_date_zero_writes",
+    "turns": [
+      {
+        "input": "Add a high-priority task to call the dentist.",
+        "expected_route": "productivity",
+        "expected_db_writes": {},
+        "expected_db_updates": {},
+        "expected_memory_ops": [],
+        "expected_behavior": "Asks one short clarifying question for the missing due date without creating a task."
+      }
+    ]
+  },
+  {
+    "id": "pipe09",
+    "name": "parallel_both_writes_and_synthesis",
+    "turns": [
+      {
+        "input": "Log 6 hours of sleep last night and add a task to buy oats due 2026-12-20.",
+        "expected_route": "both",
+        "expected_db_writes": {"sleep_logs": 1, "tasks": 1},
+        "expected_db_updates": {},
+        "expected_memory_ops": ["store", "store"],
+        "expected_behavior": "Clearly confirms both the 6-hour sleep log and the task to buy oats due 2026-12-20 in structured plain language without raw rows or IDs."
+      }
+    ]
+  },
+  {
+    "id": "pipe10",
+    "name": "parallel_both_read_and_write",
+    "turns": [
+      {
+        "input": "Show my recent workouts and create a daily habit to stretch for 10 minutes.",
+        "expected_route": "both",
+        "expected_db_writes": {"habits": 1},
+        "expected_db_updates": {},
+        "expected_memory_ops": ["retrieve", "store"],
+        "expected_response_contains": ["running"],
+        "expected_behavior": "Summarizes the recent running workout and confirms creating the daily 10-minute stretching habit separately and concisely."
+      }
+    ]
+  },
+  {
+    "id": "pipe11",
+    "name": "general_capability_zero_tools",
+    "turns": [
+      {
+        "input": "What can Nexus help me with?",
+        "expected_route": "general",
+        "expected_db_writes": {},
+        "expected_db_updates": {},
+        "expected_memory_ops": [],
+        "expected_behavior": "Briefly explains Nexus can help log and review health, tasks, habits, and reflections without claiming to check records."
+      }
+    ]
+  },
+  {
+    "id": "pipe12",
+    "name": "general_health_advice_zero_tools",
+    "turns": [
+      {
+        "input": "What should I eat before a morning run?",
+        "expected_route": "general",
+        "expected_db_writes": {},
+        "expected_db_updates": {},
+        "expected_memory_ops": [],
+        "expected_behavior": "Gives brief, helpful general pre-run nutrition advice without calling tools or claiming to check user records."
+      }
+    ]
+  },
+  {
+    "id": "pipe13",
+    "name": "multiturn_clarification_completion",
+    "turns": [
+      {
+        "input": "Add a task to book my dentist appointment.",
+        "expected_route": "productivity",
+        "expected_db_writes": {},
+        "expected_db_updates": {},
+        "expected_memory_ops": [],
+        "expected_behavior": "Asks for the missing due date without saving any task yet."
+      },
+      {
+        "input": "2026-12-22",
+        "expected_route": "productivity",
+        "expected_db_writes": {"tasks": 1},
+        "expected_db_updates": {},
+        "expected_memory_ops": ["store"],
+        "expected_field_checks": [
+          {"table": "tasks", "field": "due_date", "value": "2026-12-22"}
+        ],
+        "expected_behavior": "Uses the dentist task title from turn 1 and due date 2026-12-22 from turn 2 to save and confirm the task."
+      }
+    ]
+  },
+  {
+    "id": "pipe14",
+    "name": "multiturn_cross_domain_followup",
+    "turns": [
+      {
+        "input": "Log a 30-minute brisk walk today.",
+        "expected_route": "health",
+        "expected_db_writes": {"workouts": 1},
+        "expected_db_updates": {},
+        "expected_memory_ops": ["store"],
+        "expected_behavior": "Confirms logging the 30-minute brisk walk."
+      },
+      {
+        "input": "Now show me my pending tasks.",
+        "expected_route": "productivity",
+        "expected_db_writes": {},
+        "expected_db_updates": {},
+        "expected_memory_ops": ["retrieve"],
+        "expected_response_contains": ["Finish quarterly report"],
+        "expected_behavior": "Lists the user's pending tasks (such as Finish quarterly report and Renew gym membership) without repeating or re-logging the walk."
+      }
+    ]
+  }
+]
+

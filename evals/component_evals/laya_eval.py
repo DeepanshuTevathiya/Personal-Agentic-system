@@ -51,10 +51,27 @@ def _predict(text: str) -> tuple[str, dict[str, float], float]:
     return ranked[0][0], probabilities, ranked[0][1] - ranked[1][1]
 
 
+def _independent_val_path() -> Path:
+    for candidate in (
+        ROOT / "data" / "v2" / "data_files" / "validation.csv",
+        ROOT / "data" / "v2" / "validation.csv",
+        ROOT / "data" / "validation.csv",
+        ROOT / "data" / "v1" / "data_files" / "validation.csv",
+        ROOT / "data" / "v1" / "validation.csv",
+    ):
+        if candidate.is_file():
+            return candidate
+    raise FileNotFoundError(
+        "Could not find validation.csv in data/v2/data_files/, data/v2/, data/, data/v1/data_files/, or data/v1/."
+    )
+
+
 def run(mode: str) -> dict[str, Any]:
     """Score one Laya dataset and save per-label and error details."""
-    data_path = (ROOT / "data" / "validation.csv") if mode == "independent" else (EVAL_DIR / "laya_context.csv")
+    data_path = _independent_val_path() if mode == "independent" else (EVAL_DIR / "laya_context.csv")
     rows = _load_csv(data_path)
+    if mode == "independent":
+        rows = [row for row in rows if not (row.get("context") or "").strip()]
     if not rows:
         raise ValueError(f"No evaluation examples found in {data_path}")
 
