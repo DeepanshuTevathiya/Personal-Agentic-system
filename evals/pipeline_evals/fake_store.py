@@ -260,7 +260,7 @@ class FakeStore:
         name: str,
         description: str | None,
         frequency: str,
-        target_count: int,
+        target_count: float,
         current_streak: int,
         longest_streak: int,
         is_active: bool,
@@ -376,9 +376,6 @@ class FakeStore:
         top_k: int = 3,
         source_types: list[str] | None = None,
     ) -> list[dict[str, Any]]:
-        self.memory_calls.append(
-            {"op": "retrieve", "user_id": user_id, "query": query, "top_k": top_k, "source_types": source_types}
-        )
         candidates = [
             dict(mem)
             for mem in self.memories
@@ -387,7 +384,18 @@ class FakeStore:
         # Exercise production's real cross-encoder reranker over user-filtered candidates.
         from app.memory.memory import rerank_memories
 
-        return rerank_memories(query, candidates[:50], top_k)
+        reranked = rerank_memories(query, candidates[:50], top_k)
+        self.memory_calls.append(
+            {
+                "op": "retrieve",
+                "user_id": user_id,
+                "query": query,
+                "top_k": top_k,
+                "source_types": source_types,
+                "retrieved_contents": [str(item.get("content", "")) for item in reranked],
+            }
+        )
+        return reranked
 
 
 @contextmanager

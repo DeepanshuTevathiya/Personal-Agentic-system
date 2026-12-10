@@ -1,3 +1,4 @@
+from datetime import datetime
 from app.graph.state import AssistantState
 from app.graph.subgraph_state import HealthState, ProductivityState
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
@@ -21,9 +22,13 @@ def route_node(state: AssistantState):
 
     return state
 
+def current_time_message() -> SystemMessage:
+    """Return a concise system message with the current local date and time."""
+    return SystemMessage(content=f"Today: {datetime.now().strftime('%Y-%m-%d %H:%M (%a)')}")
+
 def health_node(state: HealthState):
     health_agent = get_health_agent()
-    response = health_agent.invoke([HEALTH_SYSTEM_PROMPT, *state.messages])
+    response = health_agent.invoke([HEALTH_SYSTEM_PROMPT, current_time_message(), *state.messages])
 
     return {"messages": [response]}
 
@@ -37,7 +42,7 @@ def should_continue_health(state: HealthState):
 
 def productivity_node(state: ProductivityState):
     productivity_agent = get_productivity_agent()
-    response = productivity_agent.invoke([PRODUCTIVITY_SYSTEM_PROMPT, *state.messages])
+    response = productivity_agent.invoke([PRODUCTIVITY_SYSTEM_PROMPT, current_time_message(), *state.messages])
 
     return {"messages": [response]}
 
@@ -115,20 +120,32 @@ def synthesis_node(state: AssistantState):
 
     prompt = ChatPromptTemplate.from_messages([
     ("system", """
-You are Nexus, a personal Chief of Staff.
-
-Answer the user's request using only the Health and Productivity results.
+You are Nexus, Chief of Staff. Write the final reply using only the Health and Productivity results.
 
 Rules:
-• Give the direct answer first.
-• Explain the meaning of the result briefly.
-• Use clear Markdown headings, bold labels, and short bullet lists.
-• Keep Health and Productivity separate.
-• Connect them only when supported by evidence.
-• Never show raw dictionaries, database rows, tool output, or reasoning.
-• Never invent missing information.
-• Mention missing data briefly.
-• Keep the response concise.
+• State only confirmed facts from the results; claim saved/completed only if confirmed; never guess or mix domains.
+• Tone: direct, plain, professional. <=20 words per bullet, <=5 bullets per section.
+• Exclude advice, next steps, greetings, closings, emojis, !, raw data, IDs, tool output, and reasoning.
+• Deduplicate identical clarifying questions across agents.
+
+Format (omit unused sections/labels):
+**Answer:** 1 sentence (direct answer, or done vs. pending).
+
+## Health
+**Saved:** details, date
+**Found:** records, newest first
+**Not found:** searched query
+**Couldn't complete:** what failed
+**Meaning:** 1 supported sentence
+
+## Productivity
+(same labels)
+
+## Connection
+• 1 bullet only if both domains share a date/item with a visible link (no causes/advice).
+
+## Needs Your Input
+• 1 short question per missing detail.
 """),
     ("human", """
     User request: {user_message}

@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
+import re
 import sys
+import time
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -42,6 +45,73 @@ def _check_hygiene(response: str, extra_forbidden: list[str] | None = None) -> t
     return (len(issues) == 0), issues
 
 
+def _snapshot_state(store: FakeStore, checkpointer: MemorySaver) -> tuple[Any, Any]:
+    """Capture mutable store and checkpointer state before an attempt."""
+    store_snap = copy.deepcopy(
+        (store.next_id, store.tables, store.memories, store.db_calls, store.memory_calls)
+    )
+    ckpt_snap = copy.deepcopy(
+        (checkpointer.storage, checkpointer.writes, checkpointer.blobs)
+    )
+    return store_snap, ckpt_snap
+
+
+def _restore_state(store: FakeStore, checkpointer: MemorySaver, snapshot: tuple[Any, Any]) -> None:
+    """Restore FakeStore and MemorySaver state in place before retrying a turn."""
+    store_snap, ckpt_snap = snapshot
+    next_id, tables, memories, db_calls, memory_calls = copy.deepcopy(store_snap)
+    store.next_id = next_id
+    store.tables.clear()
+    store.tables.update(tables)
+    store.memories[:] = memories
+    store.db_calls[:] = db_calls
+    store.memory_calls[:] = memory_calls
+
+    storage, writes, blobs = copy.deepcopy(ckpt_snap)
+    checkpointer.storage.clear()
+    checkpointer.storage.update(storage)
+    checkpointer.writes.clear()
+    checkpointer.writes.update(writes)
+    checkpointer.blobs.clear()
+    checkpointer.blobs.update(blobs)
+
+
+def _turn_cooldown_seconds(expected_route: str, actual_route: str | None) -> float:
+    """Space turns according to route token load to stay within Groq 8,000 TPM."""
+    route = actual_route or expected_route
+    if route == "both":
+        return 15.0
+    if route == "general":
+        return 4.0
+    return 10.0
+
+
+def _invoke_with_rate_limit_retry(
+    graph,
+    state,
+    config,
+    store: FakeStore,
+    checkpointer: MemorySaver,
+    max_attempts: int = 4,
+):
+    """Retry transient Groq 429 TPM rate limits with state rollback and cooldown."""
+    snapshot = _snapshot_state(store, checkpointer)
+    for attempt in range(1, max_attempts + 1):
+        if attempt > 1:
+            _restore_state(store, checkpointer, snapshot)
+        try:
+            return graph.invoke(state, config=config)
+        except Exception as err:
+            msg = str(err)
+            is_rate_limit = getattr(err, "status_code", None) == 429 or "rate_limit_exceeded" in msg or "Error code: 429" in msg
+            if not is_rate_limit or attempt == max_attempts:
+                raise
+            match = re.search(r"try again in ([0-9.]+)s", msg)
+            wait_s = (float(match.group(1)) + 2.0) if match else (10.0 * attempt)
+            print(f"  [Groq 429] Waiting {wait_s:.1f}s before retry ({attempt}/{max_attempts - 1})...")
+            time.sleep(wait_s)
+
+
 def _check_side_effects(
     store: FakeStore,
     turn_db_calls: list[dict[str, Any]],
@@ -50,7 +120,6 @@ def _check_side_effects(
 ) -> tuple[bool, list[str]]:
     issues: list[str] = []
 
-    # 1. Verify all calls were strictly scoped to user_id == 1
     for call in turn_db_calls:
         if call.get("user_id") != 1:
             issues.append(f"wrong_db_user_id:{call}")
@@ -58,19 +127,16 @@ def _check_side_effects(
         if call.get("user_id") != 1:
             issues.append(f"wrong_mem_user_id:{call}")
 
-    # 2. Verify exact DB insert counts per table
     actual_inserts = Counter(c["table"] for c in turn_db_calls if c["op"] == "insert")
     expected_inserts = Counter(turn_spec.get("expected_db_writes", {}))
     if actual_inserts != expected_inserts:
         issues.append(f"db_writes_mismatch:expected={dict(expected_inserts)},actual={dict(actual_inserts)}")
 
-    # 3. Verify exact DB update counts per table
     actual_updates = Counter(c["table"] for c in turn_db_calls if c["op"] == "update")
     expected_updates = Counter(turn_spec.get("expected_db_updates", {}))
     if actual_updates != expected_updates:
         issues.append(f"db_updates_mismatch:expected={dict(expected_updates)},actual={dict(actual_updates)}")
 
-    # 4. Verify required memory operations
     actual_mem_ops = Counter(c["op"] for c in turn_mem_calls)
     expected_mem_ops = Counter(turn_spec.get("expected_memory_ops", []))
     for op, need in expected_mem_ops.items():
@@ -79,11 +145,10 @@ def _check_side_effects(
     if not expected_mem_ops and (actual_mem_ops["store"] or actual_mem_ops["update"] or actual_mem_ops["retrieve"]):
         issues.append(f"unexpected_memory_ops:{dict(actual_mem_ops)}")
 
-    # 5. Verify specific DB field assertions
     for check in turn_spec.get("expected_field_checks", []):
         table = check["table"]
         field = check["field"]
-        expected_val = check["value"]
+        expected_val = date.today().isoformat() if check["value"] == "__TODAY__" else check["value"]
         if "id" in check:
             row = next((r for r in store.tables[table] if r["id"] == check["id"]), None)
         else:
@@ -110,8 +175,14 @@ def run(use_judge: bool = True) -> dict[str, Any]:
     cases = json.loads(CASES_FILE.read_text(encoding="utf-8"))
     judge = None
     geval = None
+    rag_metrics: dict[str, Any] = {}
     if use_judge:
-        from deepeval.metrics import GEval
+        from deepeval.metrics import (
+            AnswerRelevancyMetric,
+            ContextualRelevancyMetric,
+            FaithfulnessMetric,
+            GEval,
+        )
         from deepeval.test_case import LLMTestCase, SingleTurnParams
         from llm_judge import get_llm_judge
 
@@ -132,13 +203,20 @@ def run(use_judge: bool = True) -> dict[str, Any]:
             model=judge,
             threshold=0.5,
         )
+        rag_metrics = {
+            "faithfulness": FaithfulnessMetric(model=judge, threshold=0.5, include_reason=False),
+            "answer_relevancy": AnswerRelevancyMetric(model=judge, threshold=0.5, include_reason=False),
+            "contextual_relevancy": ContextualRelevancyMetric(model=judge, threshold=0.5, include_reason=False),
+        }
 
     case_results: list[dict[str, Any]] = []
     turn_total = 0
+    error_turns = 0
     route_hits = 0
     db_hits = 0
     hygiene_hits = 0
     judge_scores: list[float] = []
+    rag_scores: dict[str, list[float]] = {"faithfulness": [], "answer_relevancy": [], "contextual_relevancy": []}
     full_pass_turns = 0
 
     for idx, case in enumerate(cases, start=1):
@@ -154,10 +232,40 @@ def run(use_judge: bool = True) -> dict[str, Any]:
                 prev_db = len(store.db_calls)
                 prev_mem = len(store.memory_calls)
 
-                result = graph.invoke(
-                    AssistantState(user_id=1, messages=[HumanMessage(content=turn["input"])]),
-                    config=config,  # type: ignore[arg-type]
-                )
+                has_more_turns = not (idx == len(cases) and t_idx == len(case["turns"]))
+                try:
+                    result = _invoke_with_rate_limit_retry(
+                        graph,
+                        AssistantState(user_id=1, messages=[HumanMessage(content=turn["input"])]),
+                        config=config,  # type: ignore[arg-type]
+                        store=store,
+                        checkpointer=checkpointer,
+                    )
+                except Exception as err:
+                    error_turns += 1
+                    turn_outcomes.append(
+                        {
+                            "turn": t_idx,
+                            "input": turn["input"],
+                            "expected_route": turn["expected_route"],
+                            "actual_route": None,
+                            "route_ok": False,
+                            "db_ok": False,
+                            "db_issues": [],
+                            "hygiene_ok": False,
+                            "hygiene_issues": [],
+                            "judge_score": None,
+                            "judge_reason": None,
+                            "rag_triad": None,
+                            "error": f"{type(err).__name__}: {err}",
+                            "final_response": "",
+                            "passed": False,
+                        }
+                    )
+                    if idx < len(cases):
+                        time.sleep(_turn_cooldown_seconds(turn["expected_route"], None))
+                    break
+
                 actual_route = result.get("request_type")
                 final_response = str(result.get("final_response", ""))
 
@@ -180,6 +288,7 @@ def run(use_judge: bool = True) -> dict[str, Any]:
                 judge_score = None
                 judge_reason = None
                 judge_ok = True
+                rag_result: dict[str, Any] | None = None
                 if geval is not None:
                     try:
                         tc = LLMTestCase(
@@ -206,6 +315,32 @@ def run(use_judge: bool = True) -> dict[str, Any]:
                         judge_reason = f"judge_error: {type(err).__name__}: {err}"
                         judge_ok = False
 
+                if rag_metrics and turn.get("rag_triad"):
+                    retrieved_chunks = [
+                        chunk
+                        for call in turn_mem_calls
+                        if call["op"] == "retrieve"
+                        for chunk in call.get("retrieved_contents", [])
+                    ]
+                    if retrieved_chunks:
+                        rag_result = {}
+                        rag_tc = LLMTestCase(
+                            input=turn["input"],
+                            actual_output=final_response,
+                            expected_output=turn["expected_behavior"],
+                            retrieval_context=retrieved_chunks,
+                        )
+                        for m_name, m_obj in rag_metrics.items():
+                            try:
+                                m_obj.measure(rag_tc)
+                                score_val = float(m_obj.score)
+                                rag_result[m_name] = score_val
+                                rag_scores[m_name].append(score_val)
+                            except Exception as err:
+                                rag_result[m_name] = f"error: {type(err).__name__}: {err}"
+                    else:
+                        rag_result = {"skipped": "no retrieved chunks"}
+
                 turn_passed = route_ok and db_ok and hygiene_ok and judge_ok
                 full_pass_turns += int(turn_passed)
                 turn_outcomes.append(
@@ -221,12 +356,16 @@ def run(use_judge: bool = True) -> dict[str, Any]:
                         "hygiene_issues": hygiene_issues,
                         "judge_score": judge_score,
                         "judge_reason": judge_reason,
+                        "rag_triad": rag_result,
+                        "error": None,
                         "final_response": final_response,
                         "passed": turn_passed,
                     }
                 )
+                if has_more_turns:
+                    time.sleep(_turn_cooldown_seconds(turn["expected_route"], actual_route))
 
-        case_passed = all(t["passed"] for t in turn_outcomes)
+        case_passed = bool(turn_outcomes) and all(t["passed"] for t in turn_outcomes)
         case_results.append(
             {
                 "id": case["id"],
@@ -242,6 +381,7 @@ def run(use_judge: bool = True) -> dict[str, Any]:
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "scenarios": len(cases),
         "total_turns": turn_total,
+        "error_turns": error_turns,
         "scenario_pass_rate": sum(c["passed"] for c in case_results) / len(case_results),
         "turn_pass_rate": full_pass_turns / turn_total if turn_total else 0.0,
         "route_accuracy": route_hits / turn_total if turn_total else 0.0,
@@ -252,6 +392,12 @@ def run(use_judge: bool = True) -> dict[str, Any]:
         ),
         "judge_model": judge.get_model_name() if judge else None,
         "mean_judge_score": sum(judge_scores) / len(judge_scores) if judge_scores else None,
+        "rag_triad_turns": len(rag_scores["faithfulness"]),
+        "mean_rag_triad": {
+            k: (sum(v) / len(v) if v else None) for k, v in rag_scores.items()
+        }
+        if judge
+        else None,
         "results": case_results,
     }
     RESULTS.mkdir(parents=True, exist_ok=True)
@@ -265,11 +411,10 @@ def run(use_judge: bool = True) -> dict[str, Any]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run end-to-end Nexus pipeline evaluation")
-    parser.add_argument("--no-judge", action="store_true", help="Skip OpenAI GEval final-answer scoring.")
+    parser.add_argument("--no-judge", action="store_true", help="Skip OpenAI GEval and RAG triad scoring.")
     args = parser.parse_args()
     run(use_judge=not args.no_judge)
 
 
 if __name__ == "__main__":
     main()
-

@@ -1,7 +1,7 @@
 from langchain_core.tools import tool
 from langgraph.prebuilt import InjectedState
 from typing import Annotated, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from datetime import date, datetime
 from app.database.db import db_habit_tool, db_task_tool, db_complete_task, db_get_tasks, db_reflection_tool
 from app.memory.memory import store_memory, update_memory, retrieve_memories
@@ -11,7 +11,7 @@ class HabitInput(BaseModel):
     habit_name: str
     habit_description: Optional[str] = None
     habit_frequency: str
-    target_count: int
+    target_count: float
     current_streak: int = 0
     longest_streak: int = 0
     is_active: bool = True
@@ -21,7 +21,7 @@ def habit_tool(
         habit: HabitInput,
         user_id: Annotated[int, InjectedState("user_id")]
 ):
-    """Log habit progress in database."""
+    """Create a habit in the database. Requires habit_name, habit_frequency, and target_count (use 1.0 if unspecified); habit_description is optional. Append the unit in parentheses in habit_name only if a unit is needed (e.g., 'Drink water (L)')."""
 
     result = db_habit_tool(
         user_id = user_id,
@@ -68,14 +68,14 @@ class task_input(BaseModel):
     description: Optional[str] = None
     status: str = "pending"
     priority: str = "low"
-    due_date: date
+    due_date: date = Field(default_factory=date.today)
 
 @tool
 def task_tool(
     task: task_input,
     user_id: Annotated[int, InjectedState("user_id")]
 ):
-    """Log tasks in database."""
+    """Create a task in the database. Requires title; if due_date is given, set that, otherwise it defaults to today. description, priority (default 'low'), and status (default 'pending') are optional."""
 
     result = db_task_tool(
         user_id=user_id,
@@ -122,7 +122,7 @@ def complete_task(
     task_id: int,
     user_id: Annotated[int, InjectedState("user_id")]
 ):
-    """Mark an existing task as completed."""
+    """Mark an existing task completed. Requires task_id taken strictly from retrieve_productivity_data's source_id, never from the user message."""
 
     result = db_complete_task(
         task_id=task_id,
@@ -182,7 +182,7 @@ def reflection_tool(
     reflection: ReflectionInput,
     user_id: Annotated[int, InjectedState("user_id")]
 ):
-    """Log reflection in database."""
+    """Save a reflection or journal entry in the database only when explicitly requested. Requires content; mood and reflection_date (defaults to today) are optional."""
 
     reflection.reflection_date = reflection.reflection_date or date.today()
 
@@ -227,7 +227,7 @@ def retrieve_productivity_data(
     query: str,
     user_id: Annotated[int, InjectedState("user_id")]
 ):
-    """Retrieve relevant productivity data from memory."""
+    """Retrieve the user's saved tasks, habits, and reflections from memory. Requires a search query."""
 
     result = retrieve_memories(
         user_id=user_id,

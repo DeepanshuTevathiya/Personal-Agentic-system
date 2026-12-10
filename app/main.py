@@ -124,7 +124,7 @@ class HabitLogRequest(BaseModel):
     name: str
     description: str | None = None
     frequency: str
-    target_count: int = 1
+    target_count: float = 1.0
     current_streak: int = 0
     longest_streak: int = 0
     is_active: bool = True

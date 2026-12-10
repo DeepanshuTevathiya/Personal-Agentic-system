@@ -102,7 +102,7 @@ def db_habit_tool(
         name: str,
         description: str | None,
         frequency: str,
-        target_count: int,
+        target_count: float,
         current_streak: int,
         longest_streak: int,
         is_active: bool

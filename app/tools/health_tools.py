@@ -20,7 +20,7 @@ def log_workout(
     user_id: Annotated[int, InjectedState("user_id")]
     ):
 
-    """Log Workout session in database."""
+    """Save a completed workout in the database. Requires workout_type; workout_duration, calories_burned, workout_notes, and workout_date (defaults to today) are optional."""
     workout.workout_date = workout.workout_date or date.today()
 
     #logs in db
@@ -76,7 +76,7 @@ def log_meal(
      meal: MealInput,
      user_id: Annotated[int, InjectedState("user_id")] 
 ):
-    """Log meal data in database."""
+    """Save a meal in the database. Requires meal_type; meal_description, calories_gain, and meal_date (defaults to today) are optional."""
     meal.meal_date = meal.meal_date or date.today()
 
     result = db_log_meal(
@@ -131,7 +131,13 @@ def log_sleep(
      sleep: SleepInput,
      user_id: Annotated[int, InjectedState("user_id")]
 ):
-    """Log sleep info in database."""
+    """Save a sleep entry in the database. Requires sleep_hour; sleep_quality, notes, and sleep_date (defaults to today) are optional."""
+    if sleep.sleep_hour <= 0 or sleep.sleep_hour > 24:
+        return {
+            "status": "error",
+            "message": "Missing valid sleep_hour (must be > 0 and <= 24). Ask the user how many hours they slept.",
+        }
+
     sleep.sleep_date = sleep.sleep_date or date.today()
 
     result =  db_log_sleep(
@@ -180,7 +186,7 @@ def retrieve_health_data(
     query: str,
     user_id: Annotated[int, InjectedState("user_id")]
 ):
-    """Retrieve relevant health data from memory."""
+    """Retrieve the user's saved workouts, meals, and sleep logs from memory. Requires a search query."""
     result = retrieve_memories(
         user_id=user_id,
         query=query,
