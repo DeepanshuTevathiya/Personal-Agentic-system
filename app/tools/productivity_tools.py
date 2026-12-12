@@ -74,7 +74,7 @@ def habit_tool(
 @tool
 def update_habit(habit_id: int,action: Literal["log", "deactivate"],user_id: Annotated[int, InjectedState("user_id")],):
 
-    """Log a habit completion (action='log', increments streaks) or deactivate a habit (action='deactivate'). Requires habit_id strictly from retrieve_productivity_data's source_id, never from the user message."""
+    """Log a habit completion (action='log', increments streaks) or deactivate a habit (action='deactivate'). Requires habit_id strictly from retrieve_productivity_data's source_id, never from the user message. Never pass action='deactivate' until the user confirms."""
 
     if action == "log":
         result = db_log_habit(habit_id=habit_id, user_id=user_id)
