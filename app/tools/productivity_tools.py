@@ -1,9 +1,9 @@
 from langchain_core.tools import tool
 from langgraph.prebuilt import InjectedState
-from typing import Annotated, Optional
+from typing import Annotated, Optional, Literal
 from pydantic import BaseModel, Field
 from datetime import date, datetime
-from app.database.db import db_habit_tool, db_task_tool, db_complete_task, db_get_tasks, db_reflection_tool
+from app.database.db import db_habit_tool, db_get_active_habit_by_name, db_log_habit, db_deactivate_habit, db_task_tool, db_complete_task, db_get_tasks, db_reflection_tool
 from app.memory.memory import store_memory, update_memory, retrieve_memories
 
 # === Habit tool ===
@@ -22,6 +22,15 @@ def habit_tool(
         user_id: Annotated[int, InjectedState("user_id")]
 ):
     """Create a habit in the database. Requires habit_name, habit_frequency, and target_count (use 1.0 if unspecified); habit_description is optional. Append the unit in parentheses in habit_name only if a unit is needed (e.g., 'Drink water (L)')."""
+
+    existing = db_get_active_habit_by_name(user_id=user_id, name=habit.habit_name) #checking if habit already exists
+    if existing:
+        existing_name = existing[0]["name"]
+        return {
+            "status": "error",
+            "message": f"Habit already exists and is active: '{existing_name}'. Do not create a duplicate; inform the user and show the habit name.",
+            "data": existing,
+        }
 
     result = db_habit_tool(
         user_id = user_id,
@@ -60,6 +69,48 @@ def habit_tool(
     return {
         "status": "Successfull",
         "data": result
+    }
+
+@tool
+def update_habit(habit_id: int,action: Literal["log", "deactivate"],user_id: Annotated[int, InjectedState("user_id")],):
+
+    """Log a habit completion (action='log', increments streaks) or deactivate a habit (action='deactivate'). Requires habit_id strictly from retrieve_productivity_data's source_id, never from the user message."""
+
+    if action == "log":
+        result = db_log_habit(habit_id=habit_id, user_id=user_id)
+        msg = "Habit logged and streak updated"
+        err_msg = "Habit not found or inactive"
+    else:
+        result = db_deactivate_habit(habit_id=habit_id, user_id=user_id)
+        msg = "Habit deactivated"
+        err_msg = "Habit not found"
+
+    if not result:
+        return {
+            "status": "error",
+            "message": err_msg,
+        }
+
+    habit = result[0]
+    content = (
+        f"Habit: {habit['name']}. "
+        f"Description: {habit['description'] or 'None'}. "
+        f"Frequency: {habit['frequency']}. Target count: {habit['target_count']}. "
+        f"Current streak: {habit['current_streak']}. Longest streak: {habit['longest_streak']}. "
+        f"Active: {habit['is_active']}."
+    )
+
+    update_memory(
+        user_id=user_id,
+        source_type="habits",
+        source_id=habit_id,
+        content=content,
+    )
+
+    return {
+        "status": "success",
+        "message": msg,
+        "data": result,
     }
 
 # === Task Tool ===

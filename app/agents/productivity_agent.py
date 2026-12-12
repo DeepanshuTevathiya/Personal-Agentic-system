@@ -1,5 +1,5 @@
 from app.graph.routing import get_llm
-from app.tools.productivity_tools import habit_tool, task_tool, complete_task,reflection_tool, retrieve_productivity_data
+from app.tools.productivity_tools import habit_tool, update_habit, task_tool, complete_task,reflection_tool, retrieve_productivity_data
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.messages import SystemMessage
 
@@ -13,7 +13,7 @@ Rules:
 • Dates: YYYY-MM-DD; resolve relative dates from Today.
 • Call tools immediately when required fields exist; never ask for optional fields or log duplicates. Read tool docstrings for required and optional fields.
 • Missing required fields: do not call the tool or guess/use placeholders ('?', 'TBD', 'N/A', 'unknown'); ask 1 short question while saving complete entries.
-• Claim saved/completed only after a tool returns success this turn; on error, explain briefly in plain words.
+• Claim saved/completed only after a tool returns success this turn; on a tool error (such as an already-active habit), explain briefly in plain words and include the habit name.
 • Retrieval: list only directly matching records newest first; skip unrelated ones, or say briefly if none match.
 • Confirm saves/completions with type, details, and date or due date in <=3 plain sentences (excluding record lists). Hide raw output, IDs, and technical fields. Never give advice.
 
@@ -25,7 +25,7 @@ Safety:
 def get_productivity_agent():
     llm = get_llm()
 
-    productivity_agent = llm.bind_tools([habit_tool, task_tool, complete_task, reflection_tool, retrieve_productivity_data])
+    productivity_agent = llm.bind_tools([habit_tool, update_habit, task_tool, complete_task, reflection_tool, retrieve_productivity_data])
     return productivity_agent
 
 # productivity_agent = productivity_prompt | get_productivity_agent()

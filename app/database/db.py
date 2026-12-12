@@ -109,7 +109,7 @@ def db_habit_tool(
 ):
     data = {
         "user_id":user_id,
-        "name":name,
+        "name":name.strip(),
         "description":description,
         "frequency":frequency,
         "target_count":target_count,
@@ -119,6 +119,39 @@ def db_habit_tool(
     }
 
     result = supabase.table("habits").insert(data).execute()
+    return result.data
+
+def db_get_active_habit_by_name(user_id: int, name: str): #do prevent duplicate habit
+    clean_name = name.strip()
+    result = (supabase.table("habits").select("*").eq("user_id", user_id).eq("is_active", True).ilike("name", clean_name).execute())
+    return result.data
+
+def db_log_habit(habit_id: int, user_id: int):
+    existing = (supabase.table("habits").select("*").eq("id", habit_id).eq("user_id", user_id).execute())
+    if not existing.data:
+        return []
+
+    habit = existing.data[0]
+    if not habit.get("is_active", True):
+        return []
+
+    new_current = int(habit.get("current_streak") or 0) + 1
+    new_longest = max(int(habit.get("longest_streak") or 0), new_current)
+
+    result = (
+        supabase.table("habits")
+        .update({
+            "current_streak": new_current,
+            "longest_streak": new_longest,
+        })
+        .eq("id", habit_id)
+        .eq("user_id", user_id)
+        .execute()
+    )
+    return result.data
+
+def db_deactivate_habit(habit_id: int, user_id: int):
+    result = (supabase.table("habits").update({"is_active": False}).eq("id", habit_id).eq("user_id", user_id).execute())
     return result.data
 
 # Create task
