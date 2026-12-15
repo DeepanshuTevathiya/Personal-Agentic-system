@@ -1,12 +1,19 @@
 import os
+import sys
 import json
 import asyncio
+import logging
+
+if sys.platform == "win32":
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 from typing import Annotated, Literal, Union
 from uuid import UUID
 from datetime import date
 
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel, Field
 from contextlib import asynccontextmanager
@@ -49,6 +56,23 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Nexus Personal Chief of Staff",
     lifespan=lifespan,
+)
+
+cors_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ORIGINS",
+        "http://127.0.0.1:4173,http://localhost:4173",
+    ).split(",")
+    if origin.strip()
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 DAILY_USAGE_LIMIT_ENABLED = (
@@ -155,12 +179,26 @@ async def get_me(current_user: Annotated[AuthenticatedUser, Depends(get_current_
         "email": current_user.email
     }
 
-@app.post("/chat", response_model=ChatResponse)
-async def chat(
+_STREAM_TARGET_NODE = {
+    "general": "general",
+    "health": "health",
+    "productivity": "productivity",
+    "both": "synthesis",
+}
+
+logger = logging.getLogger(__name__)
+
+
+def _extract_request_type(output: object) -> str | None:
+    if isinstance(output, dict):
+        return output.get("request_type")
+    return getattr(output, "request_type", None)
+
+
+async def _prepare_chat_turn(
     request: ChatRequest,
-    fastapi_request: Request,
-    current_user: Annotated[AuthenticatedUser, Depends(get_current_user)]
-):
+    current_user: AuthenticatedUser,
+) -> tuple[UUID, AssistantState]:
     await enforce_daily_usage(current_user.user_id)
 
     if is_prompt_injection(request.message):
@@ -180,6 +218,20 @@ async def chat(
         user_id=current_user.user_id,
         messages=[HumanMessage(content=request.message)],
     )
+    return thread_id, initial_state
+
+
+def _sse_event(payload: dict) -> str:
+    return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+
+@app.post("/chat", response_model=ChatResponse)
+async def chat(
+    request: ChatRequest,
+    fastapi_request: Request,
+    current_user: Annotated[AuthenticatedUser, Depends(get_current_user)]
+):
+    thread_id, initial_state = await _prepare_chat_turn(request, current_user)
 
     result = await fastapi_request.app.state.graph.ainvoke( #graph with checkpointer(thread ids)
         initial_state,
@@ -193,6 +245,78 @@ async def chat(
         user_id=current_user.user_id,
         thread_id=thread_id,
         response=result["final_response"],
+    )
+
+
+@app.post("/chat/stream")
+async def chat_stream(
+    request: ChatRequest,
+    fastapi_request: Request,
+    current_user: Annotated[AuthenticatedUser, Depends(get_current_user)]
+):
+    """Stream LLM tokens live over SSE as the active reply node generates them."""
+    thread_id, initial_state = await _prepare_chat_turn(request, current_user)
+    graph_config = {
+        "configurable": {"thread_id": str(thread_id)},
+        "recursion_limit": 15,
+    }
+
+    async def event_stream():
+        active_route: str | None = None
+        streamed_parts: list[str] = []
+        final_response = ""
+        try:
+            async for event in fastapi_request.app.state.graph.astream_events(
+                initial_state,
+                config=graph_config,
+                version="v2",
+            ):
+                ev_type = event.get("event")
+                meta = event.get("metadata") or {}
+                node_name = meta.get("langgraph_node")
+                data = event.get("data") or {}
+
+                if ev_type == "on_chain_end":
+                    output = data.get("output")
+                    if node_name == "route":
+                        active_route = _extract_request_type(output) or active_route
+                    elif node_name in {"general", "finalize", "synthesis"} and isinstance(output, dict):
+                        if "final_response" in output:
+                            final_response = str(output["final_response"] or "")
+                elif ev_type == "on_chat_model_stream":
+                    if not active_route or node_name != _STREAM_TARGET_NODE.get(active_route):
+                        continue
+                    chunk = data.get("chunk")
+                    if chunk is None or getattr(chunk, "tool_call_chunks", None):
+                        continue
+                    token = chunk.content if isinstance(chunk.content, str) else ""
+                    if token:
+                        streamed_parts.append(token)
+                        yield _sse_event({"type": "delta", "content": token})
+
+            if not final_response and streamed_parts:
+                final_response = "".join(streamed_parts)
+
+            yield _sse_event({
+                "type": "done",
+                "user_id": current_user.user_id,
+                "thread_id": str(thread_id),
+                "response": final_response,
+            })
+        except Exception:
+            logger.exception("Error while streaming chat response for thread %s", thread_id)
+            yield _sse_event({
+                "type": "error",
+                "detail": "Try again, service under maintenance.",
+            })
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
     )
 
 @app.get("/logs")

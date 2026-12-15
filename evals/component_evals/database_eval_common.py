@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "backend"))
 EVAL_DIR = ROOT / "evals" / "component_evals"
 SNAPSHOT = EVAL_DIR / "database_snapshot_user_2.json"
 RESULTS = EVAL_DIR / "results"

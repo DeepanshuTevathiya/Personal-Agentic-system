@@ -22,6 +22,7 @@ def get_llm():
             temperature=0,
             max_tokens=300,
             reasoning_effort="low",
+            streaming=True,
             max_retries=2,
             groq_api_key=os.getenv("GROQ_API_KEY_2") or os.getenv("GROQ_API_KEY"),  # type: ignore[arg-type]
             )

@@ -25,6 +25,7 @@ let threads = [];
 let openThreadMenuId = null;
 let backendLogs = { health: [], productivity: [] };
 let authMode = "signin";
+let isStreamingReply = false;
 
 function setAuthStatus(message, isError = false) {
   const status = document.querySelector("#auth-status");
@@ -452,18 +453,58 @@ function startNewChat() {
 }
 
 async function sendMessage(text) {
-  const value = text.trim(); if (!value) return;
+  const value = text.trim(); if (!value || isStreamingReply) return;
   if (value.length > 1000) {
     data.messages.push({ role:"assistant", text:"Your message is too long. Please keep it under 1,000 characters.", meta:"MESSAGE TOO LONG", time:Date.now(), timeLabel:timeNow() });
     saveData(); render();
     return;
   }
+  isStreamingReply = true;
   const threadIdForRequest = currentThreadId || data.activeThreadId || null;
   data.messages.push({ role:"user", text:value, time:Date.now(), timeLabel:timeNow() });
   saveData(); render();
-  const box = document.querySelector("#chat-messages"); box.insertAdjacentHTML("beforeend", `<div class="message assistant" id="typing-indicator"><div class="typing"><span></span><span></span><span></span></div></div>`); box.scrollTop = box.scrollHeight;
+  const box = document.querySelector("#chat-messages");
+  box.insertAdjacentHTML(
+    "beforeend",
+    `<article class="message assistant" id="streaming-message"><div class="message-bubble" id="streaming-bubble"><div class="typing"><span></span><span></span><span></span></div></div></article>`
+  );
+  box.scrollTop = box.scrollHeight;
+  let targetText = "";
+  let shownLen = 0;
+  let drainResolve = null;
+  const paintStreaming = text => {
+    const bubbleEl = document.querySelector("#streaming-bubble");
+    const chatBox = document.querySelector("#chat-messages");
+    if (bubbleEl) bubbleEl.innerHTML = renderAssistantMarkdown(text);
+    if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+  };
+  const revealTimer = setInterval(() => {
+    if (shownLen >= targetText.length) {
+      if (drainResolve) {
+        const done = drainResolve;
+        drainResolve = null;
+        done();
+      }
+      return;
+    }
+    const match = targetText.slice(shownLen).match(/^\s*\S+\s*/);
+    shownLen = match ? shownLen + match[0].length : targetText.length;
+    paintStreaming(targetText.slice(0, shownLen));
+  }, 40);
   try {
-    const answer = await requestAssistantReply(value, threadIdForRequest);
+    const answer = await requestAssistantReplyStream(value, threadIdForRequest, {
+      onDelta(accumulatedText) {
+        targetText = accumulatedText;
+      },
+    });
+    if (answer.text !== targetText) {
+      targetText = answer.text || "";
+      shownLen = Math.min(shownLen, targetText.length);
+    }
+    if (shownLen < targetText.length) {
+      await new Promise(resolve => { drainResolve = resolve; });
+    }
+    clearInterval(revealTimer);
     const resolvedThreadId = answer.threadId || threadIdForRequest;
     if (resolvedThreadId && !data.threadTitles?.[String(resolvedThreadId)]) {
       data.threadTitles = data.threadTitles || {};
@@ -471,12 +512,12 @@ async function sendMessage(text) {
     }
     currentThreadId = resolvedThreadId;
     data.activeThreadId = currentThreadId;
-    document.querySelector("#typing-indicator")?.remove();
+    document.querySelector("#streaming-message")?.remove();
     data.messages.push({ role:"assistant", text:answer.text, meta:answer.meta, time:Date.now(), timeLabel:timeNow() }); saveData(); render();
     loadThreads().catch(() => {});
-    document.querySelector("#chat-messages").scrollTop = document.querySelector("#chat-messages").scrollHeight;
+    document.querySelector("#chat-messages")?.scrollTo(0, document.querySelector("#chat-messages").scrollHeight);
   } catch (error) {
-    document.querySelector("#typing-indicator")?.remove();
+    document.querySelector("#streaming-message")?.remove();
     const isHttpError = Number.isInteger(error?.status);
     const isTooLong = error?.status === 422 && value.length > 1000;
     data.messages.push({
@@ -492,6 +533,9 @@ async function sendMessage(text) {
       timeLabel:timeNow()
     });
     saveData(); render();
+  } finally {
+    clearInterval(revealTimer);
+    isStreamingReply = false;
   }
 }
 
@@ -501,37 +545,97 @@ function beginNewAppChat() {
   data.messages = structuredClone(initialData.messages);
   saveData();
 }
-async function requestAssistantReply(message, threadId) {
-  if (!supabaseClient) throw new Error("Supabase client is not configured");
-  const { data } = await supabaseClient.auth.getSession();
-  const accessToken = data.session?.access_token;
-  if (!accessToken) throw new Error("No authenticated session");
-
-  const response = await fetch(`${API_BASE}/chat`, {
+async function _postChat(path, message, threadId, extraHeaders = {}) {
+  const response = await authenticatedFetch(path, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${accessToken}`,
+      ...extraHeaders,
     },
     body: JSON.stringify({
       message,
       thread_id: threadId,
     }),
   });
-  if (!response.ok) {
-    const payload = await response.json().catch(() => ({}));
-    const error = new Error(
-      typeof payload.detail === "string"
-        ? payload.detail
-        : `Request failed (${response.status}).`
-    );
-    error.status = response.status;
-    throw error;
-  }
+  return response;
+}
+
+async function _readHttpError(response) {
+  const payload = await response.json().catch(() => ({}));
+  const error = new Error(
+    typeof payload.detail === "string"
+      ? payload.detail
+      : `Request failed (${response.status}).`
+  );
+  error.status = response.status;
+  return error;
+}
+
+async function requestAssistantReply(message, threadId) {
+  const response = await _postChat("/chat", message, threadId);
+  if (!response.ok) throw await _readHttpError(response);
   const payload = await response.json();
   return {
     text: payload.response,
     threadId: payload.thread_id,
+    meta: "NEXUS RESPONSE",
+  };
+}
+
+async function requestAssistantReplyStream(message, threadId, { onDelta } = {}) {
+  const response = await _postChat("/chat/stream", message, threadId, { Accept: "text/event-stream" });
+
+  if (response.status === 404 || response.status === 405) {
+    return requestAssistantReply(message, threadId);
+  }
+  if (!response.ok) throw await _readHttpError(response);
+  if (!response.body) return requestAssistantReply(message, threadId);
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let accumulated = "";
+  let finalPayload = null;
+
+  const processEvents = events => {
+    for (const rawEvent of events) {
+      const dataLines = rawEvent
+        .split(/\r?\n/)
+        .filter(line => line.startsWith("data:"))
+        .map(line => line.slice(5).trimStart());
+      if (!dataLines.length) continue;
+
+      const event = JSON.parse(dataLines.join("\n"));
+      if (event.type === "delta") {
+        accumulated += event.content || "";
+        onDelta?.(accumulated);
+      } else if (event.type === "done") {
+        finalPayload = event;
+      } else if (event.type === "error") {
+        throw new Error(event.detail || "Try again, service under maintenance.");
+      }
+    }
+  };
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const events = buffer.split(/\r?\n\r?\n/);
+    buffer = events.pop() || "";
+    processEvents(events);
+  }
+
+  buffer += decoder.decode();
+  if (buffer.trim()) processEvents([buffer]);
+
+  if (!finalPayload && !accumulated) {
+    throw new Error("Empty response from stream.");
+  }
+
+  return {
+    text: finalPayload?.response ?? accumulated,
+    threadId: finalPayload?.thread_id || threadId,
     meta: "NEXUS RESPONSE",
   };
 }

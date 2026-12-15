@@ -8,7 +8,7 @@ from pathlib import Path
 from llm_judge import get_llm_judge
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "backend"))
 EVAL_DIR = ROOT / "evals" / "component_evals"
 CASES_FILE = EVAL_DIR / "tool_selection_cases.json"
 RESULTS = EVAL_DIR / "results"

@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parents[2]
 # Load the same local environment file used by the application when present.
 load_dotenv(ROOT / ".env")
+load_dotenv(ROOT / "backend" / ".env")
 
 
 @lru_cache(maxsize=1)
