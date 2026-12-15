@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from typing import Literal
 from functools import lru_cache
 import json
+import os
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -22,6 +23,7 @@ def get_llm():
             max_tokens=300,
             reasoning_effort="low",
             max_retries=2,
+            groq_api_key=os.getenv("GROQ_API_KEY_2") or os.getenv("GROQ_API_KEY"),  # type: ignore[arg-type]
             )
 
 MODEL_DIR = Path(__file__).resolve().parents[2] / "trained_model"

@@ -280,6 +280,36 @@ class FakeStore:
         self.db_calls.append({"op": "insert", "table": "habits", "user_id": user_id, "row": row})
         return [row]
 
+    def db_get_active_habit_by_name(self, user_id: int, name: str) -> list[dict[str, Any]]:
+        clean_name = name.strip().casefold()
+        return [
+            r for r in self.tables["habits"]
+            if r["user_id"] == user_id
+            and r.get("is_active", True)
+            and str(r.get("name", "")).strip().casefold() == clean_name
+        ]
+
+    def db_log_habit(self, habit_id: int, user_id: int) -> list[dict[str, Any]]:
+        for row in self.tables["habits"]:
+            if row["id"] == habit_id and row["user_id"] == user_id:
+                if not row.get("is_active", True):
+                    return []
+                new_current = int(row.get("current_streak") or 0) + 1
+                new_longest = max(int(row.get("longest_streak") or 0), new_current)
+                row["current_streak"] = new_current
+                row["longest_streak"] = new_longest
+                self.db_calls.append({"op": "update", "table": "habits", "user_id": user_id, "habit_id": habit_id})
+                return [row]
+        return []
+
+    def db_deactivate_habit(self, habit_id: int, user_id: int) -> list[dict[str, Any]]:
+        for row in self.tables["habits"]:
+            if row["id"] == habit_id and row["user_id"] == user_id:
+                row["is_active"] = False
+                self.db_calls.append({"op": "update", "table": "habits", "user_id": user_id, "habit_id": habit_id})
+                return [row]
+        return []
+
     def db_task_tool(
         self,
         user_id: int,
@@ -406,6 +436,9 @@ def patch_fake_store(store: FakeStore):
         ("app.database.db.db_log_meal", store.db_log_meal),
         ("app.database.db.db_log_sleep", store.db_log_sleep),
         ("app.database.db.db_habit_tool", store.db_habit_tool),
+        ("app.database.db.db_get_active_habit_by_name", store.db_get_active_habit_by_name),
+        ("app.database.db.db_log_habit", store.db_log_habit),
+        ("app.database.db.db_deactivate_habit", store.db_deactivate_habit),
         ("app.database.db.db_task_tool", store.db_task_tool),
         ("app.database.db.db_complete_task", store.db_complete_task),
         ("app.database.db.db_get_tasks", store.db_get_tasks),
@@ -416,6 +449,9 @@ def patch_fake_store(store: FakeStore):
         ("app.tools.health_tools.store_memory", store.store_memory),
         ("app.tools.health_tools.retrieve_memories", store.retrieve_memories),
         ("app.tools.productivity_tools.db_habit_tool", store.db_habit_tool),
+        ("app.tools.productivity_tools.db_get_active_habit_by_name", store.db_get_active_habit_by_name),
+        ("app.tools.productivity_tools.db_log_habit", store.db_log_habit),
+        ("app.tools.productivity_tools.db_deactivate_habit", store.db_deactivate_habit),
         ("app.tools.productivity_tools.db_task_tool", store.db_task_tool),
         ("app.tools.productivity_tools.db_complete_task", store.db_complete_task),
         ("app.tools.productivity_tools.db_get_tasks", store.db_get_tasks),
