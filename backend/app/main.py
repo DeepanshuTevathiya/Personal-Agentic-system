@@ -31,6 +31,7 @@ from app.graph.state import AssistantState
 from app.memory.memory import retrieve_memories
 from app.memory.memory import store_memory
 from app.database.db import (
+    db_get_daily_usage,
     db_habit_tool,
     db_log_meal,
     db_log_sleep,
@@ -39,6 +40,8 @@ from app.database.db import (
     db_task_tool,
     increment_daily_usage
 )
+
+logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -80,20 +83,37 @@ DAILY_USAGE_LIMIT_ENABLED = (
     )
 DAILY_USAGE_LIMIT = int(os.getenv("DAILY_USAGE_LIMIT", "15"))
 
-# TO ENFORCE DAILY USAGE LIMIT
-async def enforce_daily_usage(user_id: int) -> None:
-    if not DAILY_USAGE_LIMIT_ENABLED:
-        return
-    request_count = await asyncio.to_thread(
-        increment_daily_usage,
-        user_id
-    )
+def _build_credits_payload(used: int) -> dict:
+    """Summarize daily chat credit usage against the configured limit."""
+    safe_used = max(0, int(used))
+    return {
+        "used": safe_used,
+        "limit": DAILY_USAGE_LIMIT,
+        "remaining": max(0, DAILY_USAGE_LIMIT - safe_used),
+        "limit_enabled": DAILY_USAGE_LIMIT_ENABLED,
+    }
 
-    if request_count > DAILY_USAGE_LIMIT:
+
+# TO ENFORCE DAILY USAGE LIMIT
+async def enforce_daily_usage(user_id: int) -> int:
+    try:
+        request_count = await asyncio.to_thread(
+            increment_daily_usage,
+            user_id,
+        )
+    except Exception:
+        if DAILY_USAGE_LIMIT_ENABLED:
+            raise
+        logger.exception("Could not record daily usage for user %s", user_id)
+        return 0
+
+    if DAILY_USAGE_LIMIT_ENABLED and request_count > DAILY_USAGE_LIMIT:
         raise HTTPException(
             status_code=429,
             detail="Daily usage limit reached. Please try again tomorrow.",
         )
+
+    return int(request_count)
 
 @app.get("/health")
 def helth_check():
@@ -107,6 +127,7 @@ class ChatResponse(BaseModel):
     user_id: int
     thread_id: UUID
     response: str
+    credits: dict | None = None
 
 # Add data directly in db table if mannually filled the data.
 class WorkoutLogRequest(BaseModel):
@@ -173,10 +194,16 @@ LogRequest = Annotated[
 
 @app.get("/me")
 async def get_me(current_user: Annotated[AuthenticatedUser, Depends(get_current_user)]):
+    try:
+        used = await asyncio.to_thread(db_get_daily_usage, current_user.user_id)
+    except Exception:
+        logger.exception("Could not load daily usage for user %s", current_user.user_id)
+        used = 0
     return {
         "user_id": current_user.user_id,
         "auth_id": current_user.auth_id,
-        "email": current_user.email
+        "email": current_user.email,
+        "credits": _build_credits_payload(used),
     }
 
 _STREAM_TARGET_NODE = {
@@ -185,8 +212,6 @@ _STREAM_TARGET_NODE = {
     "productivity": "productivity",
     "both": "synthesis",
 }
-
-logger = logging.getLogger(__name__)
 
 
 def _extract_request_type(output: object) -> str | None:
@@ -198,8 +223,8 @@ def _extract_request_type(output: object) -> str | None:
 async def _prepare_chat_turn(
     request: ChatRequest,
     current_user: AuthenticatedUser,
-) -> tuple[UUID, AssistantState]:
-    await enforce_daily_usage(current_user.user_id)
+) -> tuple[UUID, AssistantState, dict]:
+    request_count = await enforce_daily_usage(current_user.user_id)
 
     if is_prompt_injection(request.message):
         raise HTTPException(
@@ -218,7 +243,7 @@ async def _prepare_chat_turn(
         user_id=current_user.user_id,
         messages=[HumanMessage(content=request.message)],
     )
-    return thread_id, initial_state
+    return thread_id, initial_state, _build_credits_payload(request_count)
 
 
 def _sse_event(payload: dict) -> str:
@@ -231,7 +256,7 @@ async def chat(
     fastapi_request: Request,
     current_user: Annotated[AuthenticatedUser, Depends(get_current_user)]
 ):
-    thread_id, initial_state = await _prepare_chat_turn(request, current_user)
+    thread_id, initial_state, credits = await _prepare_chat_turn(request, current_user)
 
     result = await fastapi_request.app.state.graph.ainvoke( #graph with checkpointer(thread ids)
         initial_state,
@@ -245,6 +270,7 @@ async def chat(
         user_id=current_user.user_id,
         thread_id=thread_id,
         response=result["final_response"],
+        credits=credits,
     )
 
 
@@ -255,7 +281,7 @@ async def chat_stream(
     current_user: Annotated[AuthenticatedUser, Depends(get_current_user)]
 ):
     """Stream LLM tokens live over SSE as the active reply node generates them."""
-    thread_id, initial_state = await _prepare_chat_turn(request, current_user)
+    thread_id, initial_state, credits = await _prepare_chat_turn(request, current_user)
     graph_config = {
         "configurable": {"thread_id": str(thread_id)},
         "recursion_limit": 15,
@@ -302,6 +328,7 @@ async def chat_stream(
                 "user_id": current_user.user_id,
                 "thread_id": str(thread_id),
                 "response": final_response,
+                "credits": credits,
             })
         except Exception:
             logger.exception("Error while streaming chat response for thread %s", thread_id)

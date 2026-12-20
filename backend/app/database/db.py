@@ -1,5 +1,5 @@
 from app.database.config import supabase
-from datetime import datetime
+from datetime import datetime, timezone
 #--------------------------------------- HEALTH -----------------------------------------------
 # LOG WORKOUT SESSION
 def db_log_workout(
@@ -208,14 +208,30 @@ def db_reflection_tool(
     result = supabase.table("reflections").insert(data).execute()
     return result.data
 
-#--------------------------------------- Daily Useage --------------------------------------------
+#--------------------------------------- Daily Usage --------------------------------------------
 def increment_daily_usage(user_id: int) -> int:
+    today = datetime.now(timezone.utc).date().isoformat()
     result = supabase.rpc(
         "increment_daily_usage",
-        {"p_user_id": user_id}
+        {"p_user_id": user_id, "p_usage_date": today},
     ).execute()
 
     if result.data is None: #type:ignore
         raise RuntimeError("Daily usage counter did not return a value")
 
     return result.data #type:ignore
+
+
+def db_get_daily_usage(user_id: int) -> int:
+    """Return today's chat request count for the user without incrementing it."""
+    today = datetime.now(timezone.utc).date().isoformat()
+    result = (
+        supabase.table("daily_usage")
+        .select("request_count")
+        .eq("user_id", user_id)
+        .eq("usage_date", today)
+        .execute()
+    )
+    if not result.data:
+        return 0
+    return int(result.data[0].get("request_count") or 0)
