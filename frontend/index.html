@@ -1,168 +1,207 @@
 <!doctype html>
 <html lang="en">
-
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#ffffff" />
-  <title>Nexus — your personal chief of staff</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet" />
-  <link rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=engineering" />
-  <link rel="stylesheet" href="./styles.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
-  <script src="./config.js"></script>
-  <script defer src="./app.js"></script>
-</head>
-
-<body class="view-chat">
-  <section class="auth-gate" id="auth-gate" aria-labelledby="auth-title">
-    <div class="auth-card">
-      <div class="auth-brand"><span class="brand-mark">n</span><span>Nexus</span></div>
-      <span class="eyebrow" id="auth-kicker">WELCOME BACK</span>
-      <h1 id="auth-title">Your day, connected.</h1>
-      <p class="auth-copy" id="auth-copy">Sign in to continue to your personal chief of staff.</p>
-      <form id="auth-form" class="auth-form">
-        <label class="form-field"><span class="field-label">Email</span><input class="form-input" id="auth-email"
-            type="email" autocomplete="email" required /></label>
-        <label class="form-field"><span class="field-label">Password</span><input class="form-input" id="auth-password"
-            type="password" autocomplete="current-password" minlength="6" required /></label>
-        <button class="button button-dark auth-submit" id="auth-submit" type="submit">Sign in <span>↗</span></button>
-      </form>
-      <div class="auth-divider"><span>Or sign in with</span></div>
-      <button class="button auth-google" id="auth-google" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"
-          class="google-mark">
-          <path fill="#4285F4"
-            d="M21.35 12.23c0-.72-.06-1.42-.18-2.09H12v3.96h5.24a4.48 4.48 0 0 1-1.94 2.94v2.45h3.14c1.84-1.7 2.91-4.2 2.91-7.26Z" />
-          <path fill="#34A853"
-            d="M12 21.6c2.63 0 4.84-.87 6.46-2.36l-3.14-2.45c-.87.58-1.98.92-3.32.92-2.55 0-4.71-1.72-5.49-4.03H3.27v2.53A9.76 9.76 0 0 0 12 21.6Z" />
-          <path fill="#FBBC05" d="M6.51 13.68a5.86 5.86 0 0 1 0-3.36V7.79H3.27a9.78 9.78 0 0 0 0 8.42l3.24-2.53Z" />
-          <path fill="#EA4335"
-            d="M12 6.29c1.43 0 2.71.49 3.73 1.46l2.8-2.8C16.84 3.37 14.63 2.4 12 2.4a9.76 9.76 0 0 0-8.73 5.39l3.24 2.53C7.29 8.01 9.45 6.29 12 6.29Z" />
-        </svg><span>Google</span></button>
-      <p class="auth-status" id="auth-status" role="status" aria-live="polite"></p>
-      <button class="auth-toggle" id="auth-toggle" type="button">Need an account? Sign up</button>
-    </div>
-  </section>
-
-  <div class="app-shell">
-    <aside class="sidebar" id="sidebar">
-      <a class="brand" href="#chat" aria-label="Nexus home">
-        <span class="brand-mark">n</span><span>Nexus</span><span class="brand-pill">PERSONAL AI</span>
-      </a>
-      <div class="workspace-label eyebrow">YOUR WORKSPACE</div>
-      <nav class="main-nav" aria-label="Main navigation">
-        <div class="chat-nav-row">
-          <button class="nav-link active" data-view="chat"><span class="nav-icon">✳</span><span>Chat</span></button>
-          <button class="new-chat-sidebar" type="button" data-new-chat aria-label="Start a new chat"
-            title="New chat">+</button>
-        </div>
-        <button class="nav-link" data-view="health"><span class="nav-icon">♡</span><span>Health</span></button>
-        <button class="nav-link" data-view="productivity"><span
-            class="nav-icon">⌘</span><span>Productivity</span></button>
-        <button class="nav-link" data-view="history"><span class="nav-icon">◷</span><span>History</span></button>
-      </nav>
-
-      <section class="recent-chat-section" aria-labelledby="recent-chats-label">
-        <span class="workspace-label eyebrow" id="recent-chats-label">LAST CHATS</span>
-        <div class="recent-chat-list" id="recent-chats"></div>
-      </section>
-
-      <div class="sidebar-divider"></div>
-      <section class="sidebar-note">
-        <div class="note-spark">✦</div>
-        <p>Your day, connected.</p>
-        <span>Ask about your health, work, or how they fit together.</span>
-      </section>
-
-      <div class="sidebar-bottom">
-        <button class="credit-pill sidebar-credit" id="credit-pill" type="button" title="Daily AI credits left today">
-          <span class="credit-pill-dot"></span>
-          <span id="credit-pill-text">— / 10 credits left</span>
-        </button>
-        <button class="icon-button help-button" title="How Nexus works" aria-label="How Nexus works" id="about-button">?</button>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fafafa" />
+    <title>Nexus — your personal chief of staff</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=engineering" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+    <script src="./config.js"></script>
+    <script defer src="./app.js"></script>
+  </head>
+  <body class="view-chat">
+    <!-- Auth Gate (preserved untouched except matching SaaS design tokens) -->
+    <section class="auth-gate" id="auth-gate" aria-labelledby="auth-title">
+      <div class="auth-card">
+        <div class="auth-brand"><span class="brand-mark">n</span><span>Nexus</span></div>
+        <span class="hero-eyebrow" id="auth-kicker">Welcome back</span>
+        <h1 id="auth-title">Your day, connected.</h1>
+        <p class="auth-copy" id="auth-copy">Sign in to continue to your personal chief of staff.</p>
+        <form id="auth-form" class="auth-form">
+          <label class="form-field"><span class="field-label">Email</span><input class="form-input" id="auth-email" type="email" autocomplete="email" required /></label>
+          <label class="form-field"><span class="field-label">Password</span><input class="form-input" id="auth-password" type="password" autocomplete="current-password" minlength="6" required /></label>
+          <button class="button button-primary auth-submit" id="auth-submit" type="submit">Sign in</button>
+        </form>
+        <div class="auth-divider"><span>Or sign in with</span></div>
+        <button class="button auth-google" id="auth-google" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" class="google-mark"><path fill="#4285F4" d="M21.35 12.23c0-.72-.06-1.42-.18-2.09H12v3.96h5.24a4.48 4.48 0 0 1-1.94 2.94v2.45h3.14c1.84-1.7 2.91-4.2 2.91-7.26Z"/><path fill="#34A853" d="M12 21.6c2.63 0 4.84-.87 6.46-2.36l-3.14-2.45c-.87.58-1.98.92-3.32.92-2.55 0-4.71-1.72-5.49-4.03H3.27v2.53A9.76 9.76 0 0 0 12 21.6Z"/><path fill="#FBBC05" d="M6.51 13.68a5.86 5.86 0 0 1 0-3.36V7.79H3.27a9.78 9.78 0 0 0 0 8.42l3.24-2.53Z"/><path fill="#EA4335" d="M12 6.29c1.43 0 2.71.49 3.73 1.46l2.8-2.8C16.84 3.37 14.63 2.4 12 2.4a9.76 9.76 0 0 0-8.73 5.39l3.24 2.53C7.29 8.01 9.45 6.29 12 6.29Z"/></svg><span>Google</span></button>
+        <p class="auth-status" id="auth-status" role="status" aria-live="polite"></p>
+        <button class="auth-toggle" id="auth-toggle" type="button">Need an account? Sign up</button>
       </div>
-    </aside>
+    </section>
 
-    <main class="main-area">
-      <header class="topbar">
-        <button class="icon-button mobile-menu" id="mobile-menu" aria-label="Open navigation">☰</button>
-        <div class="breadcrumb"><span>NEXUS</span><i>/</i><strong id="current-section">CHAT</strong></div>
-        <div class="topbar-right">
-          <button class="guide-pill" id="open-guide-btn" type="button"
-            title="See how Nexus works and what details to share">
-            <span class="guide-pill-glyph">?</span>
-            <span class="guide-pill-text">How it works</span>
-          </button>
-          <span class="topbar-divider" aria-hidden="true"></span>
-          <div class="account-cluster">
-            <span class="today-label" id="today-label"></span>
-            <button class="profile-button" id="profile-button" type="button"
-              title="Open guide &amp; tracking overview">
-              <span class="avatar" id="profile-avatar">N</span>
-              <span class="profile-name" id="profile-name">Profile</span>
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar" aria-label="Primary sidebar">
+        <a class="brand" href="#chat" aria-label="Nexus home">
+          <span class="brand-mark">n</span>
+          <span class="brand-name">Nexus</span>
+          <span class="brand-pill">Personal AI</span>
+        </a>
+
+        <nav class="main-nav" aria-label="Main navigation">
+          <div class="chat-nav-row">
+            <button class="nav-link active" type="button" data-view="chat">
+              <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" class="line-icon"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </span>
+              <span>Chat</span>
             </button>
-            <button class="logout-button" id="logout-button" type="button">Log out</button>
+            <button class="new-chat-sidebar" type="button" data-new-chat aria-label="Start a new chat" title="New chat">
+              <svg viewBox="0 0 24 24" class="line-icon"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
           </div>
-        </div>
-      </header>
+          <button class="nav-link" type="button" data-view="health">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" class="line-icon"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            </span>
+            <span>Health</span>
+          </button>
+          <button class="nav-link" type="button" data-view="productivity">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" class="line-icon"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            </span>
+            <span>Productivity</span>
+          </button>
+          <button class="nav-link" type="button" data-view="history">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" class="line-icon"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </span>
+            <span>History</span>
+          </button>
+        </nav>
 
-      <div class="view-host" id="view-host" tabindex="-1">
-        <section class="chat-panel chat-fallback" aria-label="Nexus chat">
-          <div class="chat-topline">
-            <div class="chat-agent"><span class="online-dot"></span>Nexus assistant</div><span
-              class="eyebrow">CONNECTING</span>
-          </div>
-          <div class="chat-messages">
-            <article class="message assistant">
-              <div class="message-bubble">Nexus is loading. If this remains visible, reload the page.</div>
-            </article>
-          </div>
-          <div class="chat-compose">
-            <div class="compose-box"><textarea rows="1" placeholder="Tell Nexus what’s on your mind…"
-                aria-label="Message Nexus" disabled></textarea><button class="send-button" disabled
-                aria-label="Send message">↗</button></div>
-          </div>
+        <section class="recent-chat-section" aria-labelledby="recent-chats-label">
+          <div class="sidebar-section-label" id="recent-chats-label">Recent chats</div>
+          <div class="recent-chat-list" id="recent-chats"></div>
         </section>
-      </div>
-    </main>
-  </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        <!-- Hidden per Step 3.2: promo card preserved in DOM rather than deleted -->
+        <section class="sidebar-note is-hidden" aria-hidden="true" hidden>
+          <div class="note-spark"></div>
+          <p>Your day, connected.</p>
+          <span>Ask about your health, work, or how they fit together.</span>
+        </section>
 
-  <dialog class="modal" id="entry-modal">
-    <form method="dialog" class="modal-card" id="entry-form">
-      <div class="modal-head">
-        <div><span class="eyebrow" id="modal-kicker">NEW ENTRY</span>
-          <h2 id="modal-title">Add an entry</h2>
-        </div><button class="icon-button" value="cancel" aria-label="Close">×</button>
-      </div>
-      <div id="modal-fields" class="modal-fields"></div>
-      <div class="modal-actions"><button class="button button-quiet" value="cancel">Cancel</button><button
-          class="button button-dark" id="modal-submit" value="default">Save entry <span>↗</span></button></div>
-    </form>
-  </dialog>
-
-  <dialog class="modal guide-modal" id="guide-modal" aria-labelledby="guide-modal-title">
-    <div class="modal-card guide-modal-card">
-      <div class="modal-head guide-modal-head">
-        <div>
-          <span class="eyebrow">HOW NEXUS WORKS</span>
-          <h2 id="guide-modal-title">See your week &amp; month clearly.</h2>
-          <p class="guide-subtitle">Drop quick everyday notes in chat — Nexus organizes your health and work so you can
-            check your full week or month progress anytime.</p>
+        <div class="sidebar-bottom">
+          <button class="credit-pill sidebar-credit" id="credit-pill" type="button" title="Daily AI credits remaining">
+            <span class="credit-pill-dot" aria-hidden="true"></span>
+            <span id="credit-pill-text">— of 10 credits</span>
+          </button>
+          <!-- Hidden duplicate help trigger (single "How it works" trigger lives in topbar per Step 3.1) -->
+          <button class="icon-button help-button is-hidden" type="button" title="How Nexus works" aria-label="How Nexus works" id="about-button" hidden>?</button>
         </div>
-        <button class="icon-button" type="button" id="guide-close-btn" aria-label="Close guide">×</button>
-      </div>
-      <div id="guide-modal-body" class="guide-modal-body"></div>
-    </div>
-  </dialog>
-</body>
+      </aside>
 
+      <main class="main-area">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button class="icon-button mobile-menu" id="mobile-menu" type="button" aria-label="Open navigation">
+              <svg viewBox="0 0 24 24" class="line-icon"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <h2 class="topbar-title" id="current-section">Chat</h2>
+          </div>
+
+          <div class="topbar-right">
+            <span class="today-label" id="today-label"></span>
+            <button class="guide-pill" id="open-guide-btn" type="button" title="See how Nexus works and what details to share">
+              <svg viewBox="0 0 24 24" class="line-icon" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              <span>How it works</span>
+            </button>
+            <button class="drawer-toggle-btn" id="insights-drawer-toggle" type="button" aria-label="Open This week summary drawer" aria-expanded="false">
+              <svg viewBox="0 0 24 24" class="line-icon" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+              <span>This week</span>
+            </button>
+
+            <div class="profile-wrap">
+              <button class="profile-button" id="profile-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-menu" title="Account menu">
+                <span class="avatar" id="profile-avatar">N</span>
+                <svg viewBox="0 0 24 24" class="line-icon profile-chevron" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="profile-menu is-hidden" id="profile-menu" role="menu" aria-labelledby="profile-button">
+                <div class="profile-menu-meta">
+                  <strong id="profile-name">Account</strong>
+                  <span id="profile-email">Signed in</span>
+                </div>
+                <div class="menu-divider" role="separator"></div>
+                <button class="profile-menu-item danger" id="logout-button" type="button" role="menuitem">
+                  <svg viewBox="0 0 24 24" class="line-icon" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                  <span>Log out</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <div class="view-host" id="view-host" tabindex="-1">
+          <section class="chat-panel chat-fallback" aria-label="Nexus chat">
+            <div class="chat-topline">
+              <div class="chat-agent"><span class="online-dot"></span>Nexus assistant</div>
+              <span class="caption">Connecting</span>
+            </div>
+            <div class="chat-messages">
+              <article class="message assistant">
+                <div class="message-bubble">Nexus is loading. If this remains visible, reload the page.</div>
+              </article>
+            </div>
+            <div class="chat-compose">
+              <div class="compose-box">
+                <textarea rows="1" placeholder="Tell Nexus what you did today..." aria-label="Message Nexus" disabled></textarea>
+                <button class="send-button" type="button" disabled aria-label="Send message">
+                  <svg viewBox="0 0 24 24" class="line-icon"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <dialog class="modal" id="entry-modal">
+      <form method="dialog" class="modal-card" id="entry-form">
+        <div class="modal-head">
+          <div>
+            <span class="caption" id="modal-kicker">New entry</span>
+            <h2 id="modal-title">Add an entry</h2>
+          </div>
+          <button class="icon-button" type="submit" formnovalidate value="cancel" aria-label="Close modal">
+            <svg viewBox="0 0 24 24" class="line-icon"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div id="modal-fields" class="modal-fields"></div>
+        <div class="modal-actions">
+          <button class="button button-quiet" type="submit" formnovalidate value="cancel">Cancel</button>
+          <button class="button button-primary" id="modal-submit" value="default">Save entry</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="modal guide-modal" id="guide-modal" aria-labelledby="guide-modal-title">
+      <div class="modal-card guide-modal-card">
+        <div class="modal-head guide-modal-head">
+          <div>
+            <h2 id="guide-modal-title">How Nexus works</h2>
+            <div class="guide-flow-strip" aria-label="Three step flow">
+              <span class="flow-pill"><strong>1</strong> Type 1 line</span>
+              <span class="flow-arrow" aria-hidden="true">→</span>
+              <span class="flow-pill"><strong>2</strong> Auto-logged</span>
+              <span class="flow-arrow" aria-hidden="true">→</span>
+              <span class="flow-pill accent"><strong>3</strong> See your week</span>
+            </div>
+          </div>
+          <button class="icon-button" type="button" id="guide-close-btn" aria-label="Close guide">
+            <svg viewBox="0 0 24 24" class="line-icon"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div id="guide-modal-body" class="guide-modal-body"></div>
+      </div>
+    </dialog>
+  </body>
 </html>

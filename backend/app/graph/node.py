@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 from app.graph.state import AssistantState
 from app.graph.subgraph_state import HealthState, ProductivityState
@@ -60,6 +61,19 @@ def reset_results(state: AssistantState):
         "final_response": "",
     }
 
+_APP_OVERVIEW_QUESTION = re.compile(
+    r"^(?:how\s+does\s+(?:this|the)\s+app\s+work|how\s+does\s+nexus\s+work)\s*\?*$",
+    re.IGNORECASE,
+)
+
+APP_OVERVIEW_RESPONSE = (
+    "Nexus helps you log and review your personal health and productivity. "
+    "You can record workouts, meals, sleep, tasks, habits, and reflections, "
+    "then view summaries and trends. It’s a simple tracker that keeps "
+    "everything in one place."
+)
+
+
 def general_node(state: AssistantState):
     user_message = next(
         (
@@ -69,6 +83,14 @@ def general_node(state: AssistantState):
         ),
         HumanMessage(content=""),
     )
+
+    user_text = " ".join(str(user_message.content).split()).strip()
+    if _APP_OVERVIEW_QUESTION.match(user_text):
+        answer = filter_sensitive_output(APP_OVERVIEW_RESPONSE)
+        return {
+            "final_response": answer,
+            "messages": [AIMessage(content=answer)],
+        }
 
     prompt = SystemMessage(content="""
 You are Nexus, a personal Chief of Staff.

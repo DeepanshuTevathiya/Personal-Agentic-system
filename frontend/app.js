@@ -9,7 +9,7 @@ const supabaseClient = window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY
 const initialData = {
   messages: [{
     role: "assistant",
-    text: "Hey, I’m Nexus. Drop quick notes on your day or ask me for your whole week or month progress at once—health and work combined.",
+    text: "Hey, I’m Nexus. Log your day in a line or ask how your week went.",
     time: Date.now(),
   }],
   workouts: [],
@@ -18,6 +18,7 @@ const initialData = {
   tasks: [],
   habits: [],
   reflections: [],
+  activityDates: [],
   hiddenThreadIds: [],
   threadTitles: {},
   activeThreadId: null,
@@ -37,9 +38,17 @@ let openThreadMenuId = null;
 let backendLogs = { health: [], productivity: [] };
 let authMode = "signin";
 let isStreamingReply = false;
+let chatDraft = "";
 let activeIntent = "";
 let selectedTreeNode = "weekly";
 let progressRange = "week";
+let showAllStats = false;
+let logsLoading = false;
+let moreMenuOpen = false;
+let insightsDrawerOpen = false;
+let profileMenuOpen = false;
+let backdrop = null;
+let drawerBackdrop = null;
 let creditsState = {
   used: 0,
   limit: 10,
@@ -48,243 +57,244 @@ let creditsState = {
   loaded: false,
 };
 
-const QUICK_INTENTS = [
+/* Uniform inline line SVG icons (no emoji or mixed icon glyphs) */
+const ICON_PATHS = {
+  activity: `<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>`,
+  utensils: `<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>`,
+  moon: `<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>`,
+  checkSquare: `<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>`,
+  repeat: `<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>`,
+  pen: `<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>`,
+  sparkles: `<path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>`,
+  calendar: `<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>`,
+  clock: `<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>`,
+  chat: `<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>`,
+  send: `<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>`,
+  arrowUpRight: `<line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>`,
+  chevronDown: `<polyline points="6 9 12 15 18 9"/>`,
+  chevronRight: `<polyline points="9 18 15 12 9 6"/>`,
+  moreHorizontal: `<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>`,
+  x: `<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>`,
+  plus: `<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>`,
+  search: `<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>`,
+  helpCircle: `<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>`,
+};
+
+function icon(name, extraClass = "") {
+  const path = ICON_PATHS[name] || ICON_PATHS.sparkles;
+  return `<svg viewBox="0 0 24 24" class="line-icon ${extraClass}" aria-hidden="true">${path}</svg>`;
+}
+
+const PRIMARY_CHIPS = [
+  {
+    id: "overview",
+    label: "How does this app work?",
+    icon: "helpCircle",
+    autoSend: true,
+    summary: "See what Nexus helps you log and review.",
+    template: "How does this app work?",
+  },
   {
     id: "weekly",
     label: "Week progress",
-    glyph: "✦",
-    domain: "sync",
-    summary: "See your past 7 days across workouts, meals, sleep, tasks & habits in one summary",
+    icon: "sparkles",
+    summary: "See your past 7 days across workouts, meals, sleep, tasks and habits.",
     template: "Summarize my complete progress this week across my health and productivity.",
   },
   {
-    id: "monthly",
-    label: "Month progress",
-    glyph: "◷",
-    domain: "sync",
-    summary: "Get your 30-day big picture across health, habits, and completed work",
-    template: "Show my overall progress this month across health and productivity.",
-  },
-  {
     id: "workouts",
-    label: "Workout",
-    glyph: "◉",
-    domain: "health",
-    summary: "Just say what workout you did (duration, calories, or 'yesterday' are optional)",
+    label: "Log workout",
+    icon: "activity",
+    summary: "Share what workout you did (duration, calories, or day are optional).",
     template: "I ran for 30 minutes today",
   },
   {
     id: "meals",
-    label: "Meal",
-    glyph: "◌",
-    domain: "health",
-    summary: "Say which meal (breakfast, lunch, dinner, or snack) and what you ate",
+    label: "Log meal",
+    icon: "utensils",
+    summary: "Share which meal (breakfast, lunch, dinner, or snack) and what you ate.",
     template: "For lunch today, I had ",
   },
   {
     id: "sleep",
-    label: "Sleep",
-    glyph: "☾",
-    domain: "health",
-    summary: "Always mention how many hours you slept (quality like good/tired is optional)",
+    label: "Log sleep",
+    icon: "moon",
+    summary: "Include hours slept (quality like good or tired is optional).",
     template: "I slept 7.5 hours last night, good quality",
   },
+];
+
+const MORE_CHIPS = [
   {
     id: "tasks",
     label: "Task",
-    glyph: "⌘",
-    domain: "prod",
-    summary: "Say the task name to add it, or say 'Mark <task> done' to finish one",
+    icon: "checkSquare",
+    summary: "Say the task name to add it, or say 'Mark <task> done' to complete one.",
     template: "Add a task: ",
   },
   {
     id: "habits",
     label: "Habit",
-    glyph: "✳",
-    domain: "prod",
-    summary: "Say 'I completed <habit>' to grow your streak, or create a new daily/weekly habit",
+    icon: "repeat",
+    summary: "Say 'I completed <habit>' to grow your streak, or create a new daily/weekly habit.",
     template: "I completed my habit today: ",
   },
   {
     id: "reflections",
     label: "Reflect",
-    glyph: "✎",
-    domain: "prod",
-    summary: "Ask Nexus to save a reflection plus your thought (mood is optional)",
+    icon: "pen",
+    summary: "Ask Nexus to save a reflection plus your thought (mood is optional).",
     template: "Save a reflection for today: ",
+  },
+  {
+    id: "monthly",
+    label: "Month progress",
+    icon: "calendar",
+    summary: "Get your 30-day overview across health, habits, and completed work.",
+    template: "Show my overall progress this month across health and productivity.",
+  },
+];
+
+const QUICK_INTENTS = [...PRIMARY_CHIPS, ...MORE_CHIPS];
+
+const EMPTY_EXAMPLE_NOTES = [
+  {
+    text: "Slept 6 hrs, skipped gym, finished the report",
+    tag: "Fill note",
+  },
+  {
+    text: "Had dal rice, 20 min walk, 2 tasks done",
+    tag: "Fill note",
+  },
+  {
+    text: "How did my week go?",
+    tag: "Fill prompt",
   },
 ];
 
 const TREE_BRANCHES = [
   {
     id: "progress",
-    label: "See Progress",
-    tag: "MAIN BENEFIT",
+    label: "Review",
     tone: "sync",
     leaves: [
-      { id: "weekly", glyph: "✦", title: "Weekly Progress", hint: "Last 7 days in one summary" },
-      { id: "monthly", glyph: "◷", title: "Monthly Progress", hint: "30-day trends & streaks" },
-      { id: "insights", glyph: "⇄", title: "Health ↔ Work", hint: "How sleep & exercise affect focus" },
+      { id: "weekly", icon: "sparkles", title: "Week summary" },
+      { id: "monthly", icon: "calendar", title: "Month summary" },
+      { id: "insights", icon: "repeat", title: "Patterns" },
     ],
   },
   {
     id: "health",
-    label: "Health Notes",
-    tag: "3 AREAS",
+    label: "Health",
     tone: "health",
     leaves: [
-      { id: "workouts", glyph: "◉", title: "Workouts", hint: "Just say what workout you did" },
-      { id: "meals", glyph: "◌", title: "Meals", hint: "Say breakfast, lunch, dinner..." },
-      { id: "sleep", glyph: "☾", title: "Sleep", hint: "Say how many hours you slept" },
+      { id: "workouts", icon: "activity", title: "Workouts" },
+      { id: "meals", icon: "utensils", title: "Meals" },
+      { id: "sleep", icon: "moon", title: "Sleep" },
     ],
   },
   {
     id: "productivity",
-    label: "Work & Habits",
-    tag: "3 AREAS",
+    label: "Work",
     tone: "prod",
     leaves: [
-      { id: "tasks", glyph: "⌘", title: "Tasks", hint: "Add to-dos or mark them done" },
-      { id: "habits", glyph: "✳", title: "Habits", hint: "Start habits & log streaks" },
-      { id: "reflections", glyph: "✎", title: "Reflections", hint: "Ask to save a quick note" },
+      { id: "tasks", icon: "checkSquare", title: "Tasks" },
+      { id: "habits", icon: "repeat", title: "Habits" },
+      { id: "reflections", icon: "pen", title: "Reflect" },
     ],
   },
 ];
 
 const GUIDE_NODES = {
   weekly: {
-    domain: "SEE PROGRESS / 7-DAY REVIEW",
-    title: "Weekly Progress",
+    title: "Week summary",
     entryType: null,
-    description: "Instead of digging through separate trackers, ask Nexus once to summarize your entire week—workouts, sleep, meals, tasks, and habits together.",
-    required: ["Ask about your week or past 7 days"],
-    optional: ["Focus on workouts, sleep, tasks, or everything"],
-    example: "Give me my full week summary—how did my sleep, workouts, and tasks go?",
-    tip: "Nexus pulls your saved notes from both Health and Productivity at the same time and spots what went well.",
-    defaults: {
-      focus: "Everything (Health + Work)",
-      period: "this week",
-    },
+    need: ["Timeframe (this week)"],
+    optional: ["Area focus"],
+    outcomeBadge: "Combines Health + Work",
+    outcomeMain: "7-day overview in 1 reply",
+    outcomeSub: "Pulls workouts, sleep, meals, tasks & habits together",
+    defaults: { focus: "Everything (Health + Work)" },
   },
   monthly: {
-    domain: "SEE PROGRESS / 30-DAY REVIEW",
-    title: "Monthly Progress",
+    title: "Month summary",
     entryType: null,
-    description: "Zoom out across the whole month to see consistency, habit streaks, sleep patterns, and completed work in one view.",
-    required: ["Ask about your month or past 30 days"],
-    optional: ["Mention a specific goal or trend you want checked"],
-    example: "Show my monthly progress across workouts, sleep average, habits, and tasks.",
-    tip: "Use the 7D / 30D toggle on the right panel anytime to check your counts first, then generate a full AI review.",
-    defaults: {
-      focus: "Full month overview",
-    },
+    need: ["Timeframe (this month)"],
+    optional: ["Trend focus"],
+    outcomeBadge: "30-day review",
+    outcomeMain: "Monthly trends & streaks",
+    outcomeSub: "Shows consistency across all 6 logs",
+    defaults: { focus: "Full month overview" },
   },
   insights: {
-    domain: "SEE PROGRESS / CONNECTIONS",
-    title: "Health ↔ Work Patterns",
+    title: "Patterns",
     entryType: null,
-    description: "Ask Nexus to connect the dots between how you treat your body and how much you get done.",
-    required: ["Ask a question combining two areas"],
-    optional: ["Mention a timeframe like 'lately' or 'this week'"],
-    example: "How does my sleep affect my task focus and mood?",
-    tip: "You can also ask Nexus what to prioritize today based on your recent energy and open tasks.",
-    defaults: {
-      preset: "How does my sleep affect my tasks and focus?",
-    },
+    need: ["Question connecting 2 areas"],
+    optional: ["Timeframe"],
+    outcomeBadge: "Cross-sync AI",
+    outcomeMain: "Rest vs productivity link",
+    outcomeSub: "Finds how sleep or workouts affect focus",
+    defaults: { preset: "How does my sleep affect my tasks and focus?" },
   },
   workouts: {
-    domain: "HEALTH NOTES / MOVEMENT",
     title: "Workouts",
     entryType: "workouts",
-    description: "Drop a quick workout note in plain English so it shows up in your weekly & monthly totals.",
-    required: ["What workout you did (e.g. run, gym, yoga)"],
-    optional: ["How long (mins)", "Calories burned", "Notes", "Day (e.g. 'yesterday')"],
-    example: "I went for a 30 min run today and burned around 260 kcal.",
-    tip: "If you worked out yesterday or 2 days ago, just say so—Nexus picks the exact calendar date automatically.",
-    defaults: {
-      activity: "Running",
-      duration: "30 min",
-      when: "today",
-      calories: "",
-    },
+    need: ["Activity"],
+    optional: ["Duration", "Calories", "Day"],
+    outcomeBadge: "Saved to Health",
+    outcomeMain: "Workouts +1",
+    outcomeSub: "Updates This week & 7-day dot strip",
+    defaults: { activity: "Running", duration: "30 min", when: "today", calories: "" },
   },
   meals: {
-    domain: "HEALTH NOTES / NUTRITION",
     title: "Meals",
     entryType: "meals",
-    description: "Log meals casually without filling out calorie spreadsheets.",
-    required: ["Which meal (breakfast, lunch, dinner, or snack)"],
-    optional: ["What you ate", "Approximate calories", "Day (defaults to today)"],
-    example: "Had oatmeal and two boiled eggs for breakfast, around 420 calories.",
-    tip: "You only need the meal type to start; add food details or calories whenever you know them.",
-    defaults: {
-      mealType: "Lunch",
-      food: "grilled chicken bowl with rice",
-      calories: "",
-      when: "today",
-    },
+    need: ["Meal type"],
+    optional: ["Food", "Calories", "Day"],
+    outcomeBadge: "Saved to Health",
+    outcomeMain: "Meals +1",
+    outcomeSub: "Shown under Show all & Health tab",
+    defaults: { mealType: "Lunch", food: "dal rice", calories: "", when: "today" },
   },
   sleep: {
-    domain: "HEALTH NOTES / REST",
     title: "Sleep",
     entryType: "sleep",
-    description: "Record last night's sleep in one sentence so your weekly sleep average stays accurate.",
-    required: ["Hours you slept (between 0.5 and 24)"],
-    optional: ["How you slept (Poor / Okay / Good / Excellent)", "Notes", "Day"],
-    example: "I slept 7.5 hours last night, felt pretty good.",
-    tip: "Always mention the number of hours so Nexus logs it immediately without asking back.",
-    defaults: {
-      hours: "7.5",
-      quality: "Good",
-      when: "last night",
-    },
+    need: ["Hours slept"],
+    optional: ["Quality", "Day"],
+    outcomeBadge: "Saved to Health",
+    outcomeMain: "Sleep nights +1",
+    outcomeSub: "Updates sleep nights in This week",
+    defaults: { hours: "7.5", quality: "Good", when: "last night" },
   },
   tasks: {
-    domain: "WORK & HABITS / TASKS",
     title: "Tasks",
     entryType: "tasks",
-    description: "Add tasks, check what's left for the week, or mark things completed just by naming them.",
-    required: ["Task name (when adding or marking done)"],
-    optional: ["Priority (low / medium / high)", "Due date (defaults to today)", "Notes"],
-    example: "Add a high-priority task: Finish project presentation by Friday.",
-    tip: "Say \"What tasks are pending?\" or \"Mark Finish project presentation as done\" anytime.",
-    defaults: {
-      mode: "Add task",
-      title: "Finish project presentation",
-      priority: "high",
-      due: "today",
-    },
+    need: ["Task title"],
+    optional: ["Priority", "Due date"],
+    outcomeBadge: "Saved to Work",
+    outcomeMain: "Task added / updated",
+    outcomeSub: "Say 'Mark done' later to tick it off",
+    defaults: { mode: "Add task", title: "Finish report", priority: "high", due: "today" },
   },
   habits: {
-    domain: "WORK & HABITS / HABITS",
     title: "Habits",
     entryType: "habits",
-    description: "Start daily or weekly habits, log completions to grow streaks, or pause a habit cleanly.",
-    required: ["Habit name (+ unit like '(L)' if measurable)", "How often (daily / weekly)", "Target count (default 1)"],
-    optional: ["Say 'I completed <habit>' later to grow your streak"],
-    example: "Create a daily habit: Drink water (L), target 2.5.",
-    tip: "Once created, just say \"I finished my Drink water habit today\" to bump your current & longest streak.",
-    defaults: {
-      mode: "Create habit",
-      name: "Drink water (L)",
-      frequency: "daily",
-      target: "2.5",
-    },
+    need: ["Habit + unit", "Frequency", "Target"],
+    optional: ["Say 'I finished' for streak"],
+    outcomeBadge: "Saved to Habits",
+    outcomeMain: "Streak tracked",
+    outcomeSub: "Increments current & longest streak",
+    defaults: { mode: "Create habit", name: "Drink water (L)", frequency: "daily", target: "2.5" },
   },
   reflections: {
-    domain: "WORK & HABITS / JOURNAL",
-    title: "Reflections",
+    title: "Reflect",
     entryType: "reflections",
-    description: "Save short wins, thoughts, or mood notes when you explicitly tell Nexus to store a reflection.",
-    required: ["Say you want to save/log a reflection", "Your note"],
-    optional: ["Mood (Calm / Good / Tired / Stressed / Excited)", "Day (defaults to today)"],
-    example: "Save a reflection for today: Felt energized after finishing morning work, mood good.",
-    tip: "Normal chat won't accidentally save into your journal—just say \"Save a reflection...\" whenever you want it kept.",
-    defaults: {
-      note: "Focused well after an early morning walk",
-      mood: "Good",
-      when: "today",
-    },
+    need: ["Ask to save reflection", "Note"],
+    optional: ["Mood", "Day"],
+    outcomeBadge: "Saved to Journal",
+    outcomeMain: "Reflection kept",
+    outcomeSub: "Only saved when you ask to store it",
+    defaults: { note: "Felt focused after morning walk", mood: "Good", when: "today" },
   },
 };
 
@@ -302,21 +312,13 @@ function localDateIso(date = new Date()) {
 function buildTreePrompt(nodeId) {
   const d = builderDrafts[nodeId] || {};
   if (nodeId === "weekly") {
-    if (d.focus === "Sleep & Workouts") {
-      return "How did my sleep and workouts go this week?";
-    }
-    if (d.focus === "Tasks & Habits") {
-      return "Summarize my tasks and habit streaks for this week.";
-    }
+    if (d.focus === "Sleep & Workouts") return "How did my sleep and workouts go this week?";
+    if (d.focus === "Tasks & Habits") return "Summarize my tasks and habit streaks for this week.";
     return "Give me my complete progress summary for this week across health and productivity.";
   }
   if (nodeId === "monthly") {
-    if (d.focus === "Sleep & Fitness trends") {
-      return "Show my monthly sleep and workout trends over the past 30 days.";
-    }
-    if (d.focus === "Productivity & Streaks") {
-      return "Summarize my monthly tasks, habit streaks, and reflections.";
-    }
+    if (d.focus === "Sleep & Fitness trends") return "Show my monthly sleep and workout trends over the past 30 days.";
+    if (d.focus === "Productivity & Streaks") return "Summarize my monthly tasks, habit streaks, and reflections.";
     return "Show my complete progress for this month across health and productivity.";
   }
   if (nodeId === "workouts") {
@@ -358,7 +360,7 @@ function buildTreePrompt(nodeId) {
     const mood = d.mood && d.mood !== "Skip" ? ` (mood: ${d.mood})` : "";
     return `Save a reflection for ${d.when || "today"}: ${(d.note || "Felt focused today").trim()}${mood}.`;
   }
-  return (d.preset || "How do my sleep and workouts affect my productivity?").trim();
+  return (d.preset || "How does my sleep affect my tasks and focus?").trim();
 }
 
 function setAuthStatus(message, isError = false) {
@@ -377,10 +379,10 @@ function updateAuthScreen() {
 
 function updateAuthMode() {
   const signup = authMode === "signup";
-  document.querySelector("#auth-kicker").textContent = signup ? "CREATE YOUR ACCOUNT" : "WELCOME BACK";
+  document.querySelector("#auth-kicker").textContent = signup ? "Create your account" : "Welcome back";
   document.querySelector("#auth-title").textContent = signup ? "Start with Nexus." : "Your day, connected.";
   document.querySelector("#auth-copy").textContent = signup ? "Create your account to keep your personal assistant in sync." : "Sign in to continue to your personal chief of staff.";
-  document.querySelector("#auth-submit").innerHTML = signup ? "Sign up <span>↗</span>" : "Sign in <span>↗</span>";
+  document.querySelector("#auth-submit").textContent = signup ? "Sign up" : "Sign in";
   document.querySelector("#auth-toggle").textContent = signup ? "Already have an account? Sign in" : "Need an account? Sign up";
   document.querySelector("#auth-password").autocomplete = signup ? "new-password" : "current-password";
 }
@@ -430,6 +432,7 @@ async function signInWithGoogle() {
 }
 
 async function signOut() {
+  closeProfileMenu();
   if (!supabaseClient) return;
   const { error } = await supabaseClient.auth.signOut();
   if (error) toast(error.message);
@@ -456,17 +459,17 @@ function renderCreditsBadge() {
   if (!pill || !text) return;
 
   if (!creditsState.loaded) {
-    text.textContent = `— / ${creditsState.limit} credits left`;
+    text.textContent = `— of ${creditsState.limit} credits`;
     pill.classList.remove("low", "empty");
     return;
   }
 
-  text.textContent = `${creditsState.remaining} / ${creditsState.limit} credits left`;
+  text.textContent = `${creditsState.remaining} of ${creditsState.limit} credits`;
   pill.classList.toggle("empty", creditsState.remaining === 0);
   pill.classList.toggle("low", creditsState.remaining > 0 && creditsState.remaining <= 2);
   pill.title = creditsState.limitEnabled
-    ? `${creditsState.used} used of ${creditsState.limit} daily AI messages`
-    : `${creditsState.used} used of ${creditsState.limit} daily AI messages (soft counter — enforcement off)`;
+    ? `${creditsState.used} used of ${creditsState.limit} daily AI credits`
+    : `${creditsState.used} used of ${creditsState.limit} daily AI credits (soft counter — enforcement off)`;
 }
 
 async function loadAccountProfile() {
@@ -474,16 +477,22 @@ async function loadAccountProfile() {
   const response = await authenticatedFetch("/me");
   if (!response.ok) return;
   const payload = await response.json();
-  if (payload.credits) updateCreditsFromPayload(payload.credits);
+  if (payload.credits) {
+    updateCreditsFromPayload(payload.credits);
+    const stripHost = document.querySelector("#week-strip-host");
+    if (stripHost) stripHost.innerHTML = renderWeekDotsStrip();
+  }
   const avatar = document.querySelector("#profile-avatar");
   const profileName = document.querySelector("#profile-name");
+  const profileEmail = document.querySelector("#profile-email");
   const profileButton = document.querySelector("#profile-button");
   if (payload.email) {
     const cleanEmail = String(payload.email).trim();
-    const handle = cleanEmail.split("@")[0] || "Profile";
+    const handle = cleanEmail.split("@")[0] || "Account";
     if (avatar) avatar.textContent = cleanEmail[0]?.toUpperCase() || "N";
     if (profileName) profileName.textContent = handle;
-    if (profileButton) profileButton.title = `${cleanEmail} — click to see how Nexus works`;
+    if (profileEmail) profileEmail.textContent = cleanEmail;
+    if (profileButton) profileButton.title = `${cleanEmail} — Account menu`;
   }
 }
 
@@ -521,7 +530,10 @@ async function boot() {
     const userChanged = nextUserId !== sessionUserId;
     session = nextSession;
     sessionUserId = nextUserId;
-    if (userChanged) beginNewAppChat();
+    if (userChanged) {
+      data.activityDates = [];
+      beginNewAppChat();
+    }
     updateAuthScreen();
     if (session) {
       render();
@@ -550,6 +562,8 @@ async function loadThreads() {
   const payload = await response.json();
   threads = payload.threads || [];
   renderRecentChats();
+  const stripHost = document.querySelector("#week-strip-host");
+  if (stripHost) stripHost.innerHTML = renderWeekDotsStrip();
   if (currentView === "history") render();
 }
 
@@ -640,6 +654,9 @@ function normalizeBackendLog(item, index) {
     }
   }
 
+  /* Do NOT fabricate createdAt = today when match_memories omits created_at */
+  const realCreatedAt = item.created_at || item.createdAt || (eventDate ? `${eventDate}T12:00:00.000Z` : "");
+
   return {
     id: `backend-${sourceType}-${sourceId}`,
     title,
@@ -649,7 +666,7 @@ function normalizeBackendLog(item, index) {
     due,
     eventDate,
     sleepHours: Number.isFinite(sleepHours) ? sleepHours : null,
-    createdAt: item.created_at || item.createdAt || new Date().toISOString(),
+    createdAt: realCreatedAt,
     sourceType,
   };
 }
@@ -662,28 +679,34 @@ function mergeBackendRecords(existing, incoming) {
 
 async function loadBackendLogs() {
   if (!session) return;
-  const [healthResponse, productivityResponse] = await Promise.all([
-    authenticatedFetch("/logs?domain=health&query=recent%20activities&limit=20"),
-    authenticatedFetch("/logs?domain=productivity&query=recent%20activities&limit=20"),
-  ]);
-  if (!healthResponse.ok || !productivityResponse.ok) {
-    throw new Error("Backend logs could not be loaded");
-  }
-
-  const healthPayload = await healthResponse.json();
-  const productivityPayload = await productivityResponse.json();
-  const healthLogs = (healthPayload.logs || []).map(normalizeBackendLog);
-  const productivityLogs = (productivityPayload.logs || []).map(normalizeBackendLog);
-
-  backendLogs = { health: healthLogs, productivity: productivityLogs };
-  data.workouts = mergeBackendRecords(data.workouts, healthLogs.filter(item => item.sourceType === "workouts"));
-  data.meals = mergeBackendRecords(data.meals, healthLogs.filter(item => item.sourceType === "meals"));
-  data.sleep = mergeBackendRecords(data.sleep, healthLogs.filter(item => item.sourceType === "sleep_logs"));
-  data.tasks = mergeBackendRecords(data.tasks, productivityLogs.filter(item => item.sourceType === "tasks"));
-  data.habits = mergeBackendRecords(data.habits, productivityLogs.filter(item => item.sourceType === "habits"));
-  data.reflections = mergeBackendRecords(data.reflections, productivityLogs.filter(item => item.sourceType === "reflections"));
-  saveData();
+  logsLoading = true;
   render();
+  try {
+    const [healthResponse, productivityResponse] = await Promise.all([
+      authenticatedFetch("/logs?domain=health&query=recent%20activities&limit=20"),
+      authenticatedFetch("/logs?domain=productivity&query=recent%20activities&limit=20"),
+    ]);
+    if (!healthResponse.ok || !productivityResponse.ok) {
+      throw new Error("Backend logs could not be loaded");
+    }
+
+    const healthPayload = await healthResponse.json();
+    const productivityPayload = await productivityResponse.json();
+    const healthLogs = (healthPayload.logs || []).map(normalizeBackendLog);
+    const productivityLogs = (productivityPayload.logs || []).map(normalizeBackendLog);
+
+    backendLogs = { health: healthLogs, productivity: productivityLogs };
+    data.workouts = mergeBackendRecords(data.workouts, healthLogs.filter(item => item.sourceType === "workouts"));
+    data.meals = mergeBackendRecords(data.meals, healthLogs.filter(item => item.sourceType === "meals"));
+    data.sleep = mergeBackendRecords(data.sleep, healthLogs.filter(item => item.sourceType === "sleep_logs"));
+    data.tasks = mergeBackendRecords(data.tasks, productivityLogs.filter(item => item.sourceType === "tasks"));
+    data.habits = mergeBackendRecords(data.habits, productivityLogs.filter(item => item.sourceType === "habits"));
+    data.reflections = mergeBackendRecords(data.reflections, productivityLogs.filter(item => item.sourceType === "reflections"));
+    saveData();
+  } finally {
+    logsLoading = false;
+    render();
+  }
 }
 
 async function openThread(threadId) {
@@ -725,9 +748,9 @@ function renderRecentChats() {
       const menuIsOpen = threadId === openThreadMenuId;
       const title = getThreadTitle(thread);
       return `<div class="recent-chat-item ${isActive ? "active" : ""}">
-          <button class="recent-chat-open" type="button" data-sidebar-thread-id="${esc(threadId)}" title="${esc(title)}"><span>◷</span><strong>${esc(title)}</strong></button>
-          <button class="thread-more-button" type="button" data-thread-menu="${esc(threadId)}" aria-label="Chat options">•••</button>
-          ${menuIsOpen ? `<div class="thread-menu"><button type="button" data-hide-thread="${esc(threadId)}">Delete chat</button></div>` : ""}
+          <button class="recent-chat-open" type="button" data-sidebar-thread-id="${esc(threadId)}" title="${esc(title)}">${icon("chat")}<strong>${esc(title)}</strong></button>
+          <button class="thread-more-button" type="button" data-thread-menu="${esc(threadId)}" aria-label="Options for ${esc(title)}" aria-expanded="${menuIsOpen}">${icon("moreHorizontal")}</button>
+          ${menuIsOpen ? `<div class="thread-menu" role="menu"><button type="button" role="menuitem" data-hide-thread="${esc(threadId)}">Delete chat</button></div>` : ""}
         </div>`;
     }).join("")
     : `<p class="recent-chat-empty">Your recent chats will appear here.</p>`;
@@ -771,7 +794,11 @@ function loadData() {
 
 function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
 function esc(value = "") { return String(value).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
-function fmtDate(value, options = { month: "short", day: "numeric" }) { return new Intl.DateTimeFormat(undefined, options).format(new Date(value)); }
+function fmtDate(value, options = { month: "short", day: "numeric" }) {
+  if (!value) return "Saved";
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? "Saved" : new Intl.DateTimeFormat(undefined, options).format(d);
+}
 function timeNow() { return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date()); }
 function id() { return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`; }
 
@@ -785,29 +812,43 @@ function toast(message) {
 }
 
 function setView(view) {
+  const existingInput = document.querySelector("#chat-input");
+  if (existingInput) chatDraft = existingInput.value;
   currentView = view;
+  const titles = { chat: "Chat", health: "Health", productivity: "Productivity", history: "History" };
   document.body.classList.toggle("view-chat", view === "chat");
   document.querySelectorAll(".nav-link").forEach(button => button.classList.toggle("active", button.dataset.view === view));
-  document.querySelector("#current-section").textContent = view.toUpperCase();
+  const titleEl = document.querySelector("#current-section");
+  if (titleEl) titleEl.textContent = titles[view] || view;
+  const drawerBtn = document.querySelector("#insights-drawer-toggle");
+  if (drawerBtn) drawerBtn.classList.toggle("is-hidden", view !== "chat");
+  setInsightsDrawer(false);
+  closeProfileMenu();
   render();
   document.querySelector("#sidebar")?.classList.remove("open");
   document.querySelector(".mobile-backdrop")?.classList.remove("open");
 }
 
 function header(eyebrow, title, subtitle, action = "") {
-  return `<div class="page-heading"><div><span class="eyebrow">${eyebrow}</span><h1>${title}</h1><p>${subtitle}</p></div>${action ? `<div class="page-actions">${action}</div>` : ""}</div>`;
+  return `<div class="page-heading"><div><span class="hero-eyebrow">${eyebrow}</span><h1>${title}</h1><p>${subtitle}</p></div>${action ? `<div class="page-actions">${action}</div>` : ""}</div>`;
 }
 
 function addMenuButton(label, domain) {
-  return `<button class="button button-dark" data-add-menu="${domain}">${label}<span>+</span></button>`;
+  return `<button class="button button-primary" data-add-menu="${domain}">${icon("plus")}<span>${label}</span></button>`;
 }
 
-function emptyState(icon, title, detail) {
-  return `<div class="empty-state"><div class="empty-icon">${icon}</div><strong>${title}</strong><span>${detail}</span></div>`;
+function emptyState(iconName, title, detail) {
+  return `<div class="empty-state"><div class="empty-icon">${icon(iconName)}</div><strong>${title}</strong><span>${detail}</span></div>`;
 }
 
 function sorted(items) {
-  return [...items].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  return [...items].sort((a, b) => itemTimestamp(b) - itemTimestamp(a));
+}
+
+function recordActivityToday() {
+  const today = localDateIso();
+  data.activityDates = [...new Set([...(data.activityDates || []), today])];
+  saveData();
 }
 
 function render() {
@@ -836,14 +877,23 @@ function renderAssistantMarkdown(text) {
   return window.DOMPurify.sanitize(html);
 }
 
+function itemRealDateIso(item) {
+  const rawDate = item.eventDate || item.workout_date || item.meal_date || item.sleep_date || item.reflection_date || item.due || "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) return rawDate;
+  if (item.createdAt) {
+    const d = new Date(item.createdAt);
+    if (!Number.isNaN(d.getTime())) return localDateIso(d);
+  }
+  return "";
+}
+
 function isItemLoggedToday(item) {
   const today = localDateIso();
-  if (item.eventDate && item.eventDate === today) return true;
-  if (item.workout_date === today || item.meal_date === today || item.sleep_date === today || item.reflection_date === today) {
-    return true;
-  }
+  const explicitDate = item.eventDate || item.workout_date || item.meal_date || item.sleep_date || item.reflection_date || "";
+  if (explicitDate) return explicitDate === today;
   if (!item.createdAt) return false;
-  return localDateIso(new Date(item.createdAt)) === today;
+  const d = new Date(item.createdAt);
+  return !Number.isNaN(d.getTime()) && localDateIso(d) === today;
 }
 
 function itemTimestamp(item) {
@@ -851,7 +901,8 @@ function itemTimestamp(item) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
     return new Date(`${rawDate}T12:00:00`).getTime();
   }
-  const ts = new Date(item.createdAt || 0).getTime();
+  if (!item.createdAt) return 0;
+  const ts = new Date(item.createdAt).getTime();
   return Number.isFinite(ts) ? ts : 0;
 }
 
@@ -860,169 +911,278 @@ function inRangeDays(items, days) {
   return items.filter(item => itemTimestamp(item) >= cutoff);
 }
 
+function isFreshChat() {
+  return !data.messages.some(msg => msg.role === "user");
+}
+
+function renderWeekDotsStrip() {
+  /* Track only days the user actually used Nexus (threads, daily credits, or client actions today),
+     NOT past event dates mentioned inside logged entries (e.g. logging Friday sleep on Sunday). */
+  const usedDates = new Set();
+  threads.forEach(thread => {
+    [thread.created_at, thread.updated_at].forEach(ts => {
+      if (!ts) return;
+      const d = new Date(ts);
+      if (!Number.isNaN(d.getTime())) usedDates.add(localDateIso(d));
+    });
+  });
+  if (creditsState.loaded && creditsState.used > 0) {
+    usedDates.add(localDateIso());
+  }
+  (data.activityDates || []).forEach(iso => {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) usedDates.add(iso);
+  });
+
+  const todayIso = localDateIso();
+  const days = [];
+  for (let offset = 6; offset >= 0; offset--) {
+    const d = new Date();
+    d.setDate(d.getDate() - offset);
+    const iso = localDateIso(d);
+    const shortLabel = new Intl.DateTimeFormat(undefined, { weekday: "narrow" }).format(d);
+    const fullLabel = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(d);
+    const hasUsed = usedDates.has(iso);
+    days.push({ iso, shortLabel, fullLabel, hasUsed, isToday: iso === todayIso });
+  }
+
+  return `<div class="week-strip-box">
+    <div class="week-strip-head">
+      <span>Last 7 days used</span>
+      <span class="num-mono">${days.filter(d => d.hasUsed).length}/7 days</span>
+    </div>
+    <div class="week-dots-row" role="list" aria-label="7 day usage dots">
+      ${days.map(d => `<div class="day-dot-cell" role="listitem" title="${esc(d.fullLabel)}: ${d.hasUsed ? "Active" : "No activity"}" aria-label="${esc(d.fullLabel)}: ${d.hasUsed ? "Active" : "No activity"}">
+        <span class="day-dot ${d.hasUsed ? "has-log" : ""} ${d.isToday ? "is-today" : ""}"></span>
+        <span class="day-dot-label">${esc(d.shortLabel)}</span>
+      </div>`).join("")}
+    </div>
+  </div>`;
+}
+
 function renderProgressCard() {
-  const days = progressRange === "month" ? 30 : 7;
+  const isMonth = progressRange === "month";
+  const days = isMonth ? 30 : 7;
+  const headingTitle = isMonth ? "This month" : "This week";
+  const summaryPrompt = isMonth
+    ? "Show my complete progress for this month across health and productivity."
+    : "Give me my complete progress summary for this week across health and productivity.";
+
+  if (logsLoading && !data.workouts.length && !data.sleep.length && !data.meals.length && !data.tasks.length) {
+    return `<section class="progress-card" aria-label="This week summary" aria-busy="true">
+      <div class="progress-head">
+        <div>
+          <h3 class="progress-title">${headingTitle}</h3>
+          <div class="skeleton-block" style="width:150px;height:16px;margin-top:6px"></div>
+        </div>
+        <div class="range-toggle" role="group" aria-label="Progress timeframe">
+          <button class="range-btn ${progressRange === "week" ? "active" : ""}" type="button" data-progress-range="week">7D</button>
+          <button class="range-btn ${progressRange === "month" ? "active" : ""}" type="button" data-progress-range="month">30D</button>
+        </div>
+      </div>
+      <div class="key-stats-list">
+        <div class="skeleton-block" style="height:44px"></div>
+        <div class="skeleton-block" style="height:44px"></div>
+        <div class="skeleton-block" style="height:44px"></div>
+      </div>
+      <div class="skeleton-block" style="height:64px"></div>
+      <div class="skeleton-block" style="height:38px"></div>
+    </section>`;
+  }
+
   const workouts = inRangeDays(data.workouts, days);
   const meals = inRangeDays(data.meals, days);
   const sleepEntries = inRangeDays(data.sleep, days);
   const reflections = inRangeDays(data.reflections, days);
-  const sleepNums = sleepEntries.map(s => Number(s.sleepHours ?? s.sleep_hours)).filter(n => Number.isFinite(n) && n > 0);
-  const avgSleep = sleepNums.length ? `${(sleepNums.reduce((a, b) => a + b, 0) / sleepNums.length).toFixed(1)}h avg` : `${sleepEntries.length} logged`;
-
   const openTasks = data.tasks.filter(isPendingTask).length;
   const completedTasks = data.tasks.length - openTasks;
   const activeHabits = data.habits.length;
 
-  const sleepToday = data.sleep.some(isItemLoggedToday);
-  const workoutToday = data.workouts.some(isItemLoggedToday);
-  const mealToday = data.meals.some(isItemLoggedToday);
-  const reviewPrompt = progressRange === "month"
-    ? "Show my complete progress for this month across health and productivity."
-    : "Give me my complete progress summary for this week across health and productivity.";
+  const isAllZero =
+    workouts.length === 0 &&
+    sleepEntries.length === 0 &&
+    meals.length === 0 &&
+    completedTasks === 0 &&
+    openTasks === 0 &&
+    activeHabits === 0 &&
+    reflections.length === 0;
 
-  return `<section class="progress-card" aria-label="Progress at a glance">
+  const summaryParts = [];
+  if (workouts.length > 0) summaryParts.push(`${workouts.length} ${workouts.length === 1 ? "workout" : "workouts"}`);
+  if (completedTasks > 0) summaryParts.push(`${completedTasks} ${completedTasks === 1 ? "task" : "tasks"} done`);
+  if (sleepEntries.length > 0) summaryParts.push(`${sleepEntries.length} sleep ${sleepEntries.length === 1 ? "night" : "nights"}`);
+  if (summaryParts.length === 0 && openTasks > 0) summaryParts.push(`${openTasks} open ${openTasks === 1 ? "task" : "tasks"}`);
+  const summaryLine = isAllZero
+    ? "Start with one quick note in chat."
+    : summaryParts.length > 0
+      ? summaryParts.slice(0, 2).join(", ")
+      : `${meals.length + activeHabits + reflections.length} items tracked`;
+
+  const bodyContent = isAllZero
+    ? `<div class="progress-zero-state">Nothing logged yet. Send your first note to start your week.</div>`
+    : `<div class="key-stats-list">
+        <button class="key-stat-row" type="button" data-open-guide="workouts">
+          <span class="key-stat-left">${icon("activity")}<span>Workouts</span></span>
+          <span class="key-stat-val">${workouts.length}</span>
+        </button>
+        <button class="key-stat-row" type="button" data-open-guide="sleep">
+          <span class="key-stat-left">${icon("moon")}<span>Sleep nights logged</span></span>
+          <span class="key-stat-val">${sleepEntries.length}</span>
+        </button>
+        <button class="key-stat-row" type="button" data-open-guide="tasks">
+          <span class="key-stat-left">${icon("checkSquare")}<span>Tasks done</span></span>
+          <span class="key-stat-val">${completedTasks}</span>
+        </button>
+      </div>
+      <div id="week-strip-host">${renderWeekDotsStrip()}</div>
+      <div>
+        <button class="show-all-btn" id="show-all-btn" type="button" aria-expanded="${showAllStats}" aria-controls="extra-stats-panel">
+          <span>Show all</span>
+          ${icon(showAllStats ? "chevronDown" : "chevronRight")}
+        </button>
+        ${showAllStats ? `<div class="extra-stats-grid" id="extra-stats-panel" style="margin-top:8px">
+          <button class="extra-stat-chip" type="button" data-open-guide="meals"><span>Meals</span><strong>${meals.length}</strong></button>
+          <button class="extra-stat-chip" type="button" data-open-guide="habits"><span>Habits</span><strong>${activeHabits}</strong></button>
+          <button class="extra-stat-chip" type="button" data-open-guide="reflections"><span>Reflections</span><strong>${reflections.length}</strong></button>
+        </div>` : ""}
+      </div>`;
+
+  /* Hidden Today strip preserved cleanly per Safety Rule #4 & user decision A3 */
+  const hiddenLegacyToday = `<div class="today-strip" hidden aria-hidden="true"></div>`;
+
+  return `<section class="progress-card" aria-label="${headingTitle} progress summary">
     <div class="progress-head">
-      <span class="eyebrow">${progressRange === "month" ? "30-DAY PROGRESS" : "7-DAY PROGRESS"}</span>
+      <div>
+        <h3 class="progress-title">${headingTitle}</h3>
+        <p class="progress-summary-line">${esc(summaryLine)}</p>
+      </div>
       <div class="range-toggle" role="group" aria-label="Progress timeframe">
         <button class="range-btn ${progressRange === "week" ? "active" : ""}" type="button" data-progress-range="week">7D</button>
         <button class="range-btn ${progressRange === "month" ? "active" : ""}" type="button" data-progress-range="month">30D</button>
       </div>
     </div>
 
-    <div class="progress-grid">
-      <button class="progress-tile" type="button" data-open-guide="workouts">
-        <span class="progress-tile-label"><i>◉</i>Workouts</span>
-        <strong>${workouts.length} ${workouts.length === 1 ? "session" : "sessions"}</strong>
-        <small>Last ${days} days</small>
-      </button>
-      <button class="progress-tile" type="button" data-open-guide="sleep">
-        <span class="progress-tile-label"><i>☾</i>Sleep</span>
-        <strong>${avgSleep}</strong>
-        <small>${sleepEntries.length} ${sleepEntries.length === 1 ? "night" : "nights"}</small>
-      </button>
-      <button class="progress-tile" type="button" data-open-guide="meals">
-        <span class="progress-tile-label"><i>◌</i>Meals</span>
-        <strong>${meals.length} logged</strong>
-        <small>Last ${days} days</small>
-      </button>
-      <button class="progress-tile prod" type="button" data-open-guide="tasks">
-        <span class="progress-tile-label"><i>⌘</i>Tasks</span>
-        <strong>${openTasks} open</strong>
-        <small>${completedTasks} completed</small>
-      </button>
-      <button class="progress-tile prod" type="button" data-open-guide="habits">
-        <span class="progress-tile-label"><i>✳</i>Habits</span>
-        <strong>${activeHabits} tracked</strong>
-        <small>Tap to log streak</small>
-      </button>
-      <button class="progress-tile prod" type="button" data-open-guide="reflections">
-        <span class="progress-tile-label"><i>✎</i>Reflections</span>
-        <strong>${reflections.length} notes</strong>
-        <small>Last ${days} days</small>
-      </button>
-    </div>
+    ${bodyContent}
+    ${hiddenLegacyToday}
 
-    <div class="today-strip">
-      <span>Today:</span>
-      <div class="today-pills">
-        <button class="today-dot-pill ${sleepToday ? "done" : ""}" type="button" data-open-guide="sleep">${sleepToday ? "✓" : "+"} Sleep</button>
-        <button class="today-dot-pill ${workoutToday ? "done" : ""}" type="button" data-open-guide="workouts">${workoutToday ? "✓" : "+"} Move</button>
-        <button class="today-dot-pill ${mealToday ? "done" : ""}" type="button" data-open-guide="meals">${mealToday ? "✓" : "+"} Meal</button>
-      </div>
-    </div>
-
-    <button class="button button-dark button-sm progress-review-btn" type="button" data-prompt="${esc(reviewPrompt)}">
-      See full ${days}-day AI summary <span>↗</span>
+    <button class="button button-primary progress-review-btn" type="button" data-prompt="${esc(summaryPrompt)}">
+      <span>${isMonth ? "See full month summary" : "See full week summary"}</span>
+      ${icon("arrowUpRight")}
     </button>
   </section>`;
 }
 
-function renderChat() {
-  const suggestions = [
+function renderChatEmptyState() {
+  const tryAskingPrompts = [
     "How does my sleep affect my tasks?",
     "What should I focus on today?",
     "Review my open tasks and habit streaks",
   ];
 
+  return `<div class="chat-empty-state" aria-label="Examples and getting started">
+    <div class="empty-block">
+      <div class="empty-block-label">Click an example to try it</div>
+      <div class="example-note-grid">
+        ${EMPTY_EXAMPLE_NOTES.map(ex => `<button class="example-note-card" type="button" data-prefill="${esc(ex.text)}">
+          <span>“${esc(ex.text)}”</span>
+          <span class="example-note-action">${ex.tag} ${icon("arrowUpRight")}</span>
+        </button>`).join("")}
+      </div>
+    </div>
+
+    <div class="sample-insight-card" aria-label="Sample weekly insight preview">
+      <div class="sample-insight-head">
+        <span class="sample-insight-title">${icon("sparkles")} Weekly insight</span>
+        <span class="sample-badge">Example</span>
+      </div>
+      <p class="sample-insight-copy">On days you logged 7+ hrs of sleep and a short walk, you finished twice as many tasks and kept your water habit intact. 2 workouts logged so far—one more session hits your weekly rhythm.</p>
+    </div>
+
+    <div class="empty-block">
+      <div class="empty-block-label">Try asking</div>
+      <div class="try-asking-pills">
+        ${tryAskingPrompts.map(p => `<button class="suggestion-pill" type="button" data-prompt="${esc(p)}"><span>${esc(p)}</span>${icon("arrowUpRight")}</button>`).join("")}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderChat() {
+  /* Empty-state example/sample cards kept in renderChatEmptyState() but omitted from #chat-messages per user feedback so chat stays roomy and uncluttered */
   const messagesHtml = data.messages.map(message =>
-    `<article class="message ${message.role}">${message.role === "assistant" && message.meta ? `<div class="message-meta">${message.icon ? `<span class="material-symbols-outlined">${esc(message.icon)}</span>` : "✦"} ${esc(message.meta)}</div>` : ""}<div class="message-bubble">${message.role === "assistant" ? renderAssistantMarkdown(message.text) : esc(message.text)}</div><span class="message-time">${esc(message.timeLabel || timeNow())}</span></article>`
+    `<article class="message ${message.role}">${message.role === "assistant" && message.meta ? `<div class="message-meta">${message.icon ? `<span class="material-symbols-outlined">${esc(message.icon)}</span>` : icon("sparkles")} ${esc(message.meta)}</div>` : ""}<div class="message-bubble">${message.role === "assistant" ? renderAssistantMarkdown(message.text) : esc(message.text)}</div><span class="message-time">${esc(message.timeLabel || timeNow())}</span></article>`
   ).join("");
 
   const activeIntentMeta = QUICK_INTENTS.find(intent => intent.id === activeIntent);
   const intentHelperHtml = activeIntentMeta
-    ? `<div class="intent-helper"><span><strong>${esc(activeIntentMeta.label)}</strong> · ${esc(activeIntentMeta.summary)}</span><span class="intent-helper-actions"><button class="text-link" type="button" data-open-guide="${esc(activeIntentMeta.id)}">Customize ↗</button><button class="text-link" type="button" id="clear-intent-btn">Hide</button></span></div>`
+    ? `<div class="intent-helper"><span><strong>${esc(activeIntentMeta.label)}</strong> · ${esc(activeIntentMeta.summary)}</span><span class="intent-helper-actions"><button class="text-link" type="button" data-open-guide="${esc(activeIntentMeta.id)}">Guide</button><button class="text-link" type="button" id="clear-intent-btn">Hide</button></span></div>`
     : "";
 
-  const healthCount = data.workouts.length + data.meals.length + data.sleep.length;
-  const prodCount = data.tasks.length + data.habits.length + data.reflections.length;
-
   return `${header(
-    "YOUR PERSONAL CHIEF OF STAFF",
-    `A little more <span class="heading-accent">in sync.</span>`,
-    "See your whole week or month across health and work—just ask, or drop quick notes as you go.",
-    `<button class="button button-quiet button-sm" type="button" data-open-guide="weekly">How Nexus works ↗</button>`
+    "Your personal chief of staff",
+    `Log your day in a line. See your week <span class="heading-accent">at a glance.</span>`,
+    "Tell Nexus what you did. It connects your health and work and shows how your week went."
   )}
     <div class="chat-layout">
       <section class="chat-panel">
         <div class="chat-topline">
           <div class="chat-agent"><span class="online-dot"></span>Nexus assistant</div>
-          <span class="eyebrow">READY WHEN YOU ARE</span>
+          <span class="caption">${isStreamingReply ? "Replying..." : "Ready"}</span>
         </div>
         <div class="chat-messages" id="chat-messages">${messagesHtml}</div>
         <form class="chat-compose" id="chat-form">
-          <div class="intent-bar" role="toolbar" aria-label="Quick prompts">
-            ${QUICK_INTENTS.map(intent => `<button class="intent-chip ${intent.domain} ${activeIntent === intent.id ? "active" : ""}" type="button" data-intent-id="${esc(intent.id)}"><span class="chip-glyph">${intent.glyph}</span><span>${esc(intent.label)}</span></button>`).join("")}
+          <div class="intent-bar" role="toolbar" aria-label="Quick actions">
+            ${PRIMARY_CHIPS.map(intent => `<button class="intent-chip ${activeIntent === intent.id ? "active" : ""}" type="button" data-intent-id="${esc(intent.id)}">${icon(intent.icon)}<span>${esc(intent.label)}</span></button>`).join("")}
+            <div class="more-intents-wrap">
+              <button class="intent-chip" id="more-intents-btn" type="button" aria-haspopup="menu" aria-expanded="${moreMenuOpen}" aria-controls="more-intents-menu">
+                <span>More</span>
+                ${icon("chevronDown")}
+              </button>
+              <div class="more-intents-menu ${moreMenuOpen ? "" : "is-hidden"}" id="more-intents-menu" role="menu" aria-labelledby="more-intents-btn">
+                ${MORE_CHIPS.map(intent => `<button class="more-menu-item" type="button" role="menuitem" data-intent-id="${esc(intent.id)}">${icon(intent.icon)}<span>${esc(intent.label)}</span></button>`).join("")}
+              </div>
+            </div>
           </div>
           ${intentHelperHtml}
           <div class="compose-box">
-            <textarea id="chat-input" rows="1" placeholder="Ask about your week/month progress, or tell Nexus what you did today…" aria-label="Message Nexus"></textarea>
-            <button class="send-button" type="submit" aria-label="Send message">↗</button>
+            <textarea id="chat-input" rows="1" placeholder="Tell Nexus what you did today, or ask how your week went..." aria-label="Message Nexus"></textarea>
+            <button class="send-button" type="submit" aria-label="Send message">${icon("send")}<span>Send</span></button>
           </div>
-          <div class="compose-hint"><span>ENTER TO SEND · SHIFT + ENTER FOR NEW LINE</span><span>SYNCED WITH NEXUS</span></div>
+          <div class="compose-hint"><span>Enter to send, Shift Enter for new line</span><span></span></div>
         </form>
       </section>
 
-      <aside class="suggestion-panel">
-        ${renderProgressCard()}
-        <section class="suggestion-section">
-          <span class="eyebrow">ASK ANYTHING</span>
-          <h3>Try asking</h3>
-          <div class="suggestion-list">
-            ${suggestions.map(s => `<button class="suggestion" type="button" data-prompt="${esc(s)}">${esc(s)} <span aria-hidden="true">↗</span></button>`).join("")}
-          </div>
-        </section>
-        <div class="mini-summary">
-          <p>All saved logs (click to browse)</p>
-          <div class="domain-dots">
-            <button class="domain-link" type="button" data-jump-view="health"><i></i>${healthCount} health</button>
-            <button class="domain-link prod" type="button" data-jump-view="productivity"><i></i>${prodCount} productivity</button>
-          </div>
+      <aside class="suggestion-panel ${insightsDrawerOpen ? "drawer-open" : ""}" id="insights-panel" aria-label="Weekly summary panel">
+        <div class="drawer-header-bar">
+          <span>Summary</span>
+          <button class="icon-button" id="drawer-close-btn" type="button" aria-label="Close summary drawer">${icon("x")}</button>
         </div>
+        ${renderProgressCard()}
       </aside>
     </div>`;
 }
 
 function renderHealth() {
   const tabs = [["workouts", "Workouts"], ["meals", "Meals"], ["sleep", "Sleep"]];
-  const config = { workouts: ["Workout", "◉"], meals: ["Meal", "◌"], sleep: ["Sleep", "☾"] };
+  const config = { workouts: ["Workout", "activity"], meals: ["Meal", "utensils"], sleep: ["Sleep", "moon"] };
   const all = data[healthTab] || [];
   const latest = sorted(all);
   const stats = [
-    ["WORKOUTS THIS MONTH", data.workouts.filter(x => isCurrentMonth(x.createdAt)).length, "Move at your own pace", "↗"],
-    ["MEALS LOGGED", data.meals.filter(x => isCurrentMonth(x.createdAt)).length, "Small notes add up", "✳"],
-    ["SLEEP ENTRIES", data.sleep.filter(x => isCurrentMonth(x.createdAt)).length, "Rest is part of progress", "☾"],
+    ["Workouts this month", data.workouts.filter(x => isCurrentMonth(x.createdAt)).length, "Move at your own pace", "activity"],
+    ["Meals logged", data.meals.filter(x => isCurrentMonth(x.createdAt)).length, "Small notes add up", "utensils"],
+    ["Sleep entries", data.sleep.filter(x => isCurrentMonth(x.createdAt)).length, "Rest is part of progress", "moon"],
   ];
   const rows = latest.length
-    ? latest.map(item => `<div class="entry-row"><div class="entry-glyph">${config[healthTab][1]}</div><div class="entry-copy"><div class="entry-title">${esc(item.title)}</div><div class="entry-detail">${esc(item.detail || "Added to your health log")}</div></div><span class="entry-date">${fmtDate(item.createdAt)}</span></div>`).join("")
+    ? latest.map(item => `<div class="entry-row"><div class="entry-glyph">${icon(config[healthTab][1])}</div><div class="entry-copy"><div class="entry-title">${esc(item.title)}</div><div class="entry-detail">${esc(item.detail || "Added to your health log")}</div></div><span class="entry-date">${fmtDate(item.eventDate || item.createdAt)}</span></div>`).join("")
     : emptyState(config[healthTab][1], `No ${healthTab} logged yet`, "Add your first entry to start building a picture.");
-  return `${header("HEALTH / YOUR LOG", `Take care of <span class="heading-accent">you.</span>`, "A simple place to keep track of movement, meals, and rest.", addMenuButton("Add health entry", "health"))}
-    <div class="stat-grid">${stats.map(([label, value, foot, mark]) => `<article class="stat-card"><span class="stat-mark">${mark}</span><div class="stat-label">${label}</div><div class="stat-value">${value}</div><div class="stat-foot">${foot}</div></article>`).join("")}</div>
-    <section class="section-card"><div class="section-card-head"><div class="tabs">${tabs.map(([key, label]) => `<button class="tab-button ${healthTab === key ? "active" : ""}" data-health-tab="${key}">${label}</button>`).join("")}</div><span>${all.length} ${all.length === 1 ? "ENTRY" : "ENTRIES"}</span></div><div class="card-body"><div class="entry-list">${rows}</div></div></section>`;
+  return `${header("Health / Your log", `Take care of <span class="heading-accent">you.</span>`, "A simple place to keep track of movement, meals, and rest.", addMenuButton("Add health entry", "health"))}
+    <div class="stat-grid">${stats.map(([label, value, foot, mark]) => `<article class="stat-card"><span class="stat-mark">${icon(mark)}</span><div class="stat-label">${label}</div><div class="stat-value">${value}</div><div class="stat-foot">${foot}</div></article>`).join("")}</div>
+    <section class="section-card"><div class="section-card-head"><div class="tabs">${tabs.map(([key, label]) => `<button class="tab-button ${healthTab === key ? "active" : ""}" data-health-tab="${key}">${label}</button>`).join("")}</div><span>${all.length} ${all.length === 1 ? "entry" : "entries"}</span></div><div class="card-body"><div class="entry-list">${rows}</div></div></section>`;
 }
 
 function isCurrentMonth(value) {
+  if (!value) return false;
   const d = new Date(value), now = new Date();
-  return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  return !Number.isNaN(d.getTime()) && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
 }
 
 function isPendingTask(task) {
@@ -1036,68 +1196,70 @@ function renderProductivity() {
   if (productivityTab === "tasks") {
     const pendingTasks = all.filter(isPendingTask);
     body = pendingTasks.length
-      ? sorted(pendingTasks).map(task => `<div class="entry-row"><div class="entry-glyph">⌘</div><div class="entry-copy"><div class="entry-title">${esc(task.title)}</div><div class="entry-detail">${esc(task.detail || (task.due ? `Due ${fmtDate(task.due, { month: "short", day: "numeric" })}` : "Pending"))}</div></div><span class="entry-date">${fmtDate(task.createdAt)}</span></div>`).join("")
-      : emptyState("⌘", "No pending tasks", "Your current task list is clear.");
+      ? sorted(pendingTasks).map(task => `<div class="entry-row"><div class="entry-glyph">${icon("checkSquare")}</div><div class="entry-copy"><div class="entry-title">${esc(task.title)}</div><div class="entry-detail">${esc(task.detail || (task.due ? `Due ${fmtDate(task.due, { month: "short", day: "numeric" })}` : "Pending"))}</div></div><span class="entry-date">${fmtDate(task.due || task.createdAt)}</span></div>`).join("")
+      : emptyState("checkSquare", "No pending tasks", "Your current task list is clear.");
   }
   if (productivityTab === "habits") {
     body = all.length
-      ? sorted(all).map(habit => `<div class="entry-row"><div class="entry-glyph">✳</div><div class="entry-copy"><div class="entry-title">${esc(habit.title)}</div><div class="entry-detail">${esc(habit.detail || "A small practice, repeated")}</div><span class="habit-streak">${esc(habit.frequency || "DAILY").toUpperCase()}</span></div><span class="entry-date">${fmtDate(habit.createdAt)}</span></div>`).join("")
-      : emptyState("✳", "No habits yet", "Choose one small thing you’d like to make a regular part of your day.");
+      ? sorted(all).map(habit => `<div class="entry-row"><div class="entry-glyph">${icon("repeat")}</div><div class="entry-copy"><div class="entry-title">${esc(habit.title)}</div><div class="entry-detail">${esc(habit.detail || "A small practice, repeated")}</div><span class="habit-streak">${esc(habit.frequency || "Daily")}</span></div><span class="entry-date">${fmtDate(habit.createdAt)}</span></div>`).join("")
+      : emptyState("repeat", "No habits yet", "Choose one small thing you’d like to make a regular part of your day.");
   }
   if (productivityTab === "reflections") {
     body = all.length
-      ? sorted(all).map(note => `<div class="entry-row"><div class="entry-glyph">✎</div><div class="entry-copy"><div class="reflection-box">${esc(note.detail || note.title)}</div></div><span class="entry-date">${fmtDate(note.createdAt)}</span></div>`).join("")
-      : emptyState("✎", "A little space to reflect", "Save a thought, a win, or something you want to remember.");
+      ? sorted(all).map(note => `<div class="entry-row"><div class="entry-glyph">${icon("pen")}</div><div class="entry-copy"><div class="reflection-box">${esc(note.detail || note.title)}</div></div><span class="entry-date">${fmtDate(note.eventDate || note.createdAt)}</span></div>`).join("")
+      : emptyState("pen", "A little space to reflect", "Save a thought, a win, or something you want to remember.");
   }
   const taskCount = data.tasks.filter(isPendingTask).length;
-  return `${header("PRODUCTIVITY / YOUR FLOW", `Make room for <span class="heading-accent">what matters.</span>`, "Tasks, habits, and reflections to help you find your rhythm.", addMenuButton("Add productivity entry", "productivity"))}
-    <div class="stat-grid"><article class="stat-card"><span class="stat-mark">⌘</span><div class="stat-label">OPEN TASKS</div><div class="stat-value">${taskCount}</div><div class="stat-foot">One step at a time</div></article><article class="stat-card"><span class="stat-mark">✳</span><div class="stat-label">ACTIVE HABITS</div><div class="stat-value">${data.habits.length}</div><div class="stat-foot">Consistency over intensity</div></article><article class="stat-card"><span class="stat-mark">✎</span><div class="stat-label">REFLECTIONS</div><div class="stat-value">${data.reflections.length}</div><div class="stat-foot">Your thoughts, kept safe</div></article></div>
-    <section class="section-card"><div class="section-card-head"><div class="tabs">${tabs.map(([key, label]) => `<button class="tab-button ${productivityTab === key ? "active" : ""}" data-productivity-tab="${key}">${label}</button>`).join("")}</div><span>${all.length} ${all.length === 1 ? "ITEM" : "ITEMS"}</span></div><div class="card-body"><div class="entry-list">${body}</div></div></section>`;
+  return `${header("Productivity / Your flow", `Make room for <span class="heading-accent">what matters.</span>`, "Tasks, habits, and reflections to help you find your rhythm.", addMenuButton("Add productivity entry", "productivity"))}
+    <div class="stat-grid"><article class="stat-card"><span class="stat-mark">${icon("checkSquare")}</span><div class="stat-label">Open tasks</div><div class="stat-value">${taskCount}</div><div class="stat-foot">One step at a time</div></article><article class="stat-card"><span class="stat-mark">${icon("repeat")}</span><div class="stat-label">Active habits</div><div class="stat-value">${data.habits.length}</div><div class="stat-foot">Consistency over intensity</div></article><article class="stat-card"><span class="stat-mark">${icon("pen")}</span><div class="stat-label">Reflections</div><div class="stat-value">${data.reflections.length}</div><div class="stat-foot">Your thoughts, kept safe</div></article></div>
+    <section class="section-card"><div class="section-card-head"><div class="tabs">${tabs.map(([key, label]) => `<button class="tab-button ${productivityTab === key ? "active" : ""}" data-productivity-tab="${key}">${label}</button>`).join("")}</div><span>${all.length} ${all.length === 1 ? "item" : "items"}</span></div><div class="card-body"><div class="entry-list">${body}</div></div></section>`;
 }
 
 function historyRows() {
   const records = [
-    ...data.workouts.map(x => ({ ...x, domain: "health", kind: "Workout", glyph: "◉" })),
-    ...data.meals.map(x => ({ ...x, domain: "health", kind: "Meal", glyph: "◌" })),
-    ...data.sleep.map(x => ({ ...x, domain: "health", kind: "Sleep", glyph: "☾" })),
-    ...data.tasks.map(x => ({ ...x, domain: "productivity", kind: "Task", glyph: "⌘" })),
-    ...data.habits.map(x => ({ ...x, domain: "productivity", kind: "Habit", glyph: "✳" })),
-    ...data.reflections.map(x => ({ ...x, domain: "productivity", kind: "Reflection", glyph: "✎" })),
+    ...data.workouts.map(x => ({ ...x, domain: "health", kind: "Workout", icon: "activity" })),
+    ...data.meals.map(x => ({ ...x, domain: "health", kind: "Meal", icon: "utensils" })),
+    ...data.sleep.map(x => ({ ...x, domain: "health", kind: "Sleep", icon: "moon" })),
+    ...data.tasks.map(x => ({ ...x, domain: "productivity", kind: "Task", icon: "checkSquare" })),
+    ...data.habits.map(x => ({ ...x, domain: "productivity", kind: "Habit", icon: "repeat" })),
+    ...data.reflections.map(x => ({ ...x, domain: "productivity", kind: "Reflection", icon: "pen" })),
   ];
   const cutoff = historyFilters.range === "week" ? Date.now() - 7 * 864e5 : historyFilters.range === "month" ? Date.now() - 30 * 864e5 : 0;
   const query = historyFilters.search.toLowerCase();
-  return sorted(records).filter(x => (historyFilters.domain === "all" || x.domain === historyFilters.domain) && new Date(x.createdAt).getTime() >= cutoff && (!query || `${x.title} ${x.detail} ${x.kind}`.toLowerCase().includes(query)));
+  return sorted(records).filter(x => (historyFilters.domain === "all" || x.domain === historyFilters.domain) && (cutoff === 0 || itemTimestamp(x) >= cutoff) && (!query || `${x.title} ${x.detail} ${x.kind}`.toLowerCase().includes(query)));
 }
 
 function renderHistory() {
   const records = historyRows();
   const rows = records.length
-    ? records.map(item => `<tr><td><span class="tag ${item.domain}">${item.domain}</span></td><td><span class="history-title">${item.glyph} &nbsp;${esc(item.title)}</span><span class="history-detail">${esc(item.detail || item.kind)}</span></td><td>${fmtDate(item.createdAt, { month: "short", day: "numeric", year: "numeric" })}</td></tr>`).join("")
-    : `<tr><td colspan="3">${emptyState("◷", "No matching activity", "Try another filter or add a new entry.")}</td></tr>`;
+    ? records.map(item => `<tr><td><span class="tag ${item.domain}">${item.domain}</span></td><td><span class="history-title">${icon(item.icon)} ${esc(item.title)}</span><span class="history-detail">${esc(item.detail || item.kind)}</span></td><td>${fmtDate(item.eventDate || item.createdAt, { month: "short", day: "numeric", year: "numeric" })}</td></tr>`).join("")
+    : `<tr><td colspan="3">${emptyState("clock", "No matching activity", "Try another filter or add a new entry.")}</td></tr>`;
   const visibleThreadItems = visibleThreads();
   const threadRows = visibleThreadItems.length
-    ? visibleThreadItems.map(thread => `<button class="thread-row" type="button" data-thread-id="${esc(thread.id)}"><span class="thread-icon">◷</span><span class="thread-copy"><strong>${esc(getThreadTitle(thread))}</strong><small>${thread.updated_at ? fmtDate(thread.updated_at, { month: "short", day: "numeric", year: "numeric" }) : "Conversation"}</small></span><span>↗</span></button>`).join("")
-    : emptyState("◷", "No saved conversations yet", "Send a chat message to create your first thread.");
-  return `${header("HISTORY / THE THROUGH LINE", `Your days, <span class="heading-accent">in view.</span>`, "A combined timeline of the things you’ve logged and worked on.")}
-    <section class="section-card thread-card"><div class="section-card-head"><h2>Conversations</h2><span>${visibleThreadItems.length} ${visibleThreadItems.length === 1 ? "THREAD" : "THREADS"}</span></div><div class="thread-list">${threadRows}</div></section>
-    <div class="filters"><input class="search-control" id="history-search" type="search" placeholder="⌕  Search your history…" value="${esc(historyFilters.search)}" aria-label="Search history"><select class="control" id="history-domain" aria-label="Filter by category"><option value="all">All activity</option><option value="health" ${historyFilters.domain === "health" ? "selected" : ""}>Health</option><option value="productivity" ${historyFilters.domain === "productivity" ? "selected" : ""}>Productivity</option></select><select class="control" id="history-range" aria-label="Filter by date"><option value="all">Any time</option><option value="week" ${historyFilters.range === "week" ? "selected" : ""}>Past 7 days</option><option value="month" ${historyFilters.range === "month" ? "selected" : ""}>Past 30 days</option></select></div>
-    <section class="section-card"><div class="section-card-head"><h2>Recent activity</h2><span>${records.length} ${records.length === 1 ? "RECORD" : "RECORDS"}</span></div><div class="card-body" style="padding:0"><table class="history-table"><thead><tr><th>Area</th><th>Activity</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+    ? visibleThreadItems.map(thread => `<button class="thread-row" type="button" data-thread-id="${esc(thread.id)}"><span class="thread-icon">${icon("clock")}</span><span class="thread-copy"><strong>${esc(getThreadTitle(thread))}</strong><small>${thread.updated_at ? fmtDate(thread.updated_at, { month: "short", day: "numeric", year: "numeric" }) : "Conversation"}</small></span>${icon("arrowUpRight")}</button>`).join("")
+    : emptyState("clock", "No saved conversations yet", "Send a chat message to create your first thread.");
+  return `${header("History / The through line", `Your days, <span class="heading-accent">in view.</span>`, "A combined timeline of the things you’ve logged and worked on.")}
+    <section class="section-card thread-card"><div class="section-card-head"><h2>Conversations</h2><span>${visibleThreadItems.length} ${visibleThreadItems.length === 1 ? "thread" : "threads"}</span></div><div class="thread-list">${threadRows}</div></section>
+    <div class="filters"><input class="search-control" id="history-search" type="search" placeholder="Search your history..." value="${esc(historyFilters.search)}" aria-label="Search history"><select class="control" id="history-domain" aria-label="Filter by category"><option value="all">All activity</option><option value="health" ${historyFilters.domain === "health" ? "selected" : ""}>Health</option><option value="productivity" ${historyFilters.domain === "productivity" ? "selected" : ""}>Productivity</option></select><select class="control" id="history-range" aria-label="Filter by date"><option value="all">Any time</option><option value="week" ${historyFilters.range === "week" ? "selected" : ""}>Past 7 days</option><option value="month" ${historyFilters.range === "month" ? "selected" : ""}>Past 30 days</option></select></div>
+    <section class="section-card"><div class="section-card-head"><h2>Recent activity</h2><span>${records.length} ${records.length === 1 ? "record" : "records"}</span></div><div class="card-body" style="padding:0"><table class="history-table"><thead><tr><th>Area</th><th>Activity</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 
 function autoResizeInput(textarea) {
   if (!textarea) return;
   textarea.style.height = "auto";
-  textarea.style.height = `${Math.min(textarea.scrollHeight, 96)}px`;
+  textarea.style.height = `${Math.min(textarea.scrollHeight, 120)}px`;
 }
 
 function applyChatPrefill(text, intentId = "") {
   if (intentId) activeIntent = intentId;
+  chatDraft = text;
+  moreMenuOpen = false;
   if (currentView !== "chat") setView("chat");
   else render();
 
   const input = document.querySelector("#chat-input");
   if (!input) return;
-  input.value = text;
+  input.value = chatDraft;
   autoResizeInput(input);
   input.focus();
   input.setSelectionRange(input.value.length, input.value.length);
@@ -1115,81 +1277,64 @@ function renderBuilderControls(nodeId) {
   </div>`;
 
   if (nodeId === "weekly") {
-    return chipsRow("focus", "What to include in your 7-day review", [
-      "Everything (Health + Work)",
-      "Sleep & Workouts",
-      "Tasks & Habits",
-    ]);
+    return chipsRow("focus", "Focus", ["Everything (Health + Work)", "Sleep & Workouts", "Tasks & Habits"]);
   }
   if (nodeId === "monthly") {
-    return chipsRow("focus", "What to include in your 30-day review", [
-      "Full month overview",
-      "Sleep & Fitness trends",
-      "Productivity & Streaks",
-    ]);
+    return chipsRow("focus", "Focus", ["Full month overview", "Sleep & Fitness trends", "Productivity & Streaks"]);
   }
   if (nodeId === "workouts") {
     return [
-      chipsRow("activity", "Activity (Required)", ["Running", "Gym workout", "Yoga", "Swimming", "Cycling"]),
-      chipsRow("duration", "Duration (Optional)", ["20 min", "30 min", "45 min", "60 min", "Skip"]),
-      chipsRow("when", "Date (Defaults to today)", ["today", "yesterday", "2 days ago"]),
-      inputRow("calories", "Calories burned (Optional)", "e.g. 280"),
+      chipsRow("activity", "Activity", ["Running", "Gym workout", "Yoga", "Swimming"]),
+      chipsRow("duration", "Duration", ["20 min", "30 min", "45 min", "Skip"]),
+      chipsRow("when", "Day", ["today", "yesterday"]),
     ].join("");
   }
   if (nodeId === "meals") {
     return [
-      chipsRow("mealType", "Meal type (Required)", ["Breakfast", "Lunch", "Dinner", "Snack"]),
-      inputRow("food", "What did you eat? (Optional)", "e.g. oatmeal with banana and almonds"),
-      inputRow("calories", "Calories (Optional)", "e.g. 420"),
-      chipsRow("when", "Date (Defaults to today)", ["today", "yesterday"]),
+      chipsRow("mealType", "Meal", ["Breakfast", "Lunch", "Dinner", "Snack"]),
+      inputRow("food", "Food", "e.g. dal rice, oats"),
+      chipsRow("when", "Day", ["today", "yesterday"]),
     ].join("");
   }
   if (nodeId === "sleep") {
     return [
-      chipsRow("hours", "Hours slept (Required)", ["6", "7", "7.5", "8", "9"]),
-      chipsRow("quality", "Sleep quality (Optional)", ["Poor", "Okay", "Good", "Excellent", "Skip"]),
-      chipsRow("when", "When (Defaults to today)", ["last night", "2 nights ago"]),
+      chipsRow("hours", "Hours", ["6", "7", "7.5", "8"]),
+      chipsRow("quality", "Quality", ["Poor", "Okay", "Good", "Excellent"]),
+      chipsRow("when", "When", ["last night", "2 nights ago"]),
     ].join("");
   }
   if (nodeId === "tasks") {
     const modeRow = chipsRow("mode", "Action", ["Add task", "View open tasks", "Mark task done"]);
     if (d.mode === "View open tasks") return modeRow;
-    if (d.mode === "Mark task done") {
-      return modeRow + inputRow("title", "Task title (Required)", "e.g. Finish project presentation");
-    }
+    if (d.mode === "Mark task done") return modeRow + inputRow("title", "Task", "Finish report");
     return [
       modeRow,
-      inputRow("title", "Task title (Required)", "e.g. Submit weekly report"),
-      chipsRow("priority", "Priority (Optional)", ["low", "medium", "high"]),
-      chipsRow("due", "Due date (Defaults to today)", ["today", "tomorrow", "this Friday"]),
+      inputRow("title", "Task", "Finish report"),
+      chipsRow("priority", "Priority", ["low", "medium", "high"]),
     ].join("");
   }
   if (nodeId === "habits") {
     const modeRow = chipsRow("mode", "Action", ["Create habit", "Log today's streak", "Deactivate habit"]);
-    const nameRow = inputRow("name", "Habit name (Include unit in parentheses if measurable)", "e.g. Drink water (L)");
+    const nameRow = inputRow("name", "Habit", "Drink water (L)");
     if (d.mode !== "Create habit") return modeRow + nameRow;
     return [
       modeRow,
       nameRow,
-      chipsRow("frequency", "Frequency (Required)", ["daily", "weekly"]),
-      inputRow("target", "Target count (Required, default 1)", "e.g. 2.5"),
+      chipsRow("frequency", "How often", ["daily", "weekly"]),
+      inputRow("target", "Target", "2.5"),
     ].join("");
   }
   if (nodeId === "reflections") {
     return [
-      inputRow("note", "Reflection note (Required)", "e.g. Felt energized after morning walk"),
-      chipsRow("mood", "Mood (Optional)", ["Calm", "Good", "Tired", "Stressed", "Excited", "Skip"]),
-      chipsRow("when", "Date (Defaults to today)", ["today", "yesterday"]),
+      inputRow("note", "Thought", "Felt focused after morning walk"),
+      chipsRow("mood", "Mood", ["Calm", "Good", "Tired", "Stressed", "Skip"]),
     ].join("");
   }
-  return [
-    chipsRow("preset", "Pick a combined question", [
-      "How does my sleep affect my tasks and focus?",
-      "Summarize my workouts, meals, and habits this week",
-      "What should I prioritize today based on my energy?",
-    ]),
-    inputRow("preset", "Or customize your question", "Ask Nexus anything across health & productivity"),
-  ].join("");
+  return chipsRow("preset", "Pick a question", [
+    "How does my sleep affect my tasks and focus?",
+    "Summarize my workouts, meals, and habits this week",
+    "What should I prioritize today based on my energy?",
+  ]);
 }
 
 function renderGuideModalBody() {
@@ -1199,42 +1344,18 @@ function renderGuideModalBody() {
   const previewText = buildTreePrompt(selectedTreeNode);
 
   host.innerHTML = `
-    <div class="how-steps" aria-label="How Nexus works in 3 steps">
-      <div class="how-step">
-        <span class="how-step-num">01 · QUICK NOTES</span>
-        <strong>Text naturally</strong>
-        <span>Tell Nexus about a meal, workout, sleep, task, or habit in 1 casual sentence.</span>
-      </div>
-      <div class="how-step">
-        <span class="how-step-num">02 · NO RIGID FORMS</span>
-        <strong>Nexus organizes it</strong>
-        <span>Your notes automatically update your Health and Productivity logs.</span>
-      </div>
-      <div class="how-step">
-        <span class="how-step-num">03 · THE BIG PICTURE</span>
-        <strong>See your week or month at once</strong>
-        <span>Ask once to get your full 7-day or 30-day progress &amp; patterns combined.</span>
-      </div>
-    </div>
-
-    <div class="tree-canvas" aria-label="Interactive Nexus Tracking Tree">
-      <div class="tree-root">
-        <strong><span>✦</span> Nexus — Your Personal Chief of Staff</strong>
-        <small>Click any item below to see what details to share and test it in chat</small>
-      </div>
+    <div class="tree-canvas" aria-label="Interactive Nexus tree">
+      <div class="tree-root">${icon("sparkles")}<span>Nexus</span></div>
       <div class="tree-trunk" aria-hidden="true"></div>
       <div class="tree-branches">
         ${TREE_BRANCHES.map(branch => `
           <div class="tree-branch-col ${branch.tone}">
-            <div class="tree-branch-header">
-              <div style="display:flex;align-items:center;gap:7px"><i></i><strong>${branch.label}</strong></div>
-              <span>${branch.tag}</span>
-            </div>
+            <div class="tree-branch-header"><i></i><span>${branch.label}</span></div>
             <div class="tree-leaves">
               ${branch.leaves.map(leaf => `
                 <button class="tree-leaf ${selectedTreeNode === leaf.id ? "active" : ""}" type="button" data-tree-leaf="${leaf.id}">
-                  <span class="tree-leaf-title"><span>${leaf.glyph} ${leaf.title}</span><span>→</span></span>
-                  <span class="tree-leaf-hint">${leaf.hint}</span>
+                  <span class="tree-leaf-label">${icon(leaf.icon)}<span>${leaf.title}</span></span>
+                  ${icon("chevronRight")}
                 </button>
               `).join("")}
             </div>
@@ -1243,47 +1364,37 @@ function renderGuideModalBody() {
       </div>
     </div>
 
-    <div class="inspector-grid">
-      <section class="inspector-card" aria-label="Details to share">
-        <div class="inspector-head">
-          <div>
-            <span class="eyebrow">${cfg.domain}</span>
-            <h3>${cfg.title}</h3>
-          </div>
-          ${cfg.entryType ? `<button class="button button-quiet button-sm" type="button" data-guide-form="${cfg.entryType}">Quick Form +</button>` : ""}
+    <section class="guide-stage-card" aria-label="Interactive message builder">
+      <div class="stage-top-row">
+        <div class="stage-tags">
+          <span class="stage-tag-group"><span>Need:</span>${cfg.need.map(r => `<span class="schema-pill">${esc(r)}</span>`).join("")}</span>
+          <span class="stage-tag-group"><span>Optional:</span>${cfg.optional.map(o => `<span class="schema-pill optional">${esc(o)}</span>`).join("")}</span>
         </div>
-        <p style="margin:0;color:var(--muted);font-size:12.5px;line-height:1.45">${cfg.description}</p>
-        <div class="example-callout">
-          <span class="eyebrow">SAY IT LIKE THIS</span>
-          “${esc(cfg.example)}”
-        </div>
-        <div class="schema-group">
-          <span class="schema-label">Just mention</span>
-          <div class="schema-pills">${cfg.required.map(r => `<span class="schema-pill">${esc(r)}</span>`).join("")}</div>
-        </div>
-        <div class="schema-group">
-          <span class="schema-label">Nice extras (optional)</span>
-          <div class="schema-pills">${cfg.optional.map(o => `<span class="schema-pill optional">${esc(o)}</span>`).join("")}</div>
-        </div>
-        <div class="inspector-tip"><strong>Good to know:</strong> ${esc(cfg.tip)}</div>
-      </section>
+        ${cfg.entryType ? `<button class="text-link" type="button" data-guide-form="${cfg.entryType}">Use form</button>` : ""}
+      </div>
 
-      <section class="builder-card" aria-label="Try it now">
-        <div>
-          <span class="eyebrow">TEST IT RIGHT NOW</span>
-          <h3 style="margin:2px 0 0;font-size:15px">Build a quick message</h3>
+      <div class="builder-controls">${renderBuilderControls(selectedTreeNode)}</div>
+
+      <div class="stage-io-grid">
+        <div class="stage-io-box input-box">
+          <span class="caption">You type (edit anytime)</span>
+          <textarea class="stage-prompt-input" id="guide-prompt-preview" rows="2" aria-label="Editable message preview">${esc(previewText)}</textarea>
         </div>
-        <div class="builder-controls">${renderBuilderControls(selectedTreeNode)}</div>
-        <div class="prompt-preview">
-          <span class="eyebrow">YOUR MESSAGE</span>
-          <span id="guide-prompt-preview">${esc(previewText)}</span>
+        <div class="stage-io-arrow" aria-hidden="true">${icon("chevronRight")}</div>
+        <div class="stage-io-box output-box">
+          <span class="outcome-pill">${esc(cfg.outcomeBadge)}</span>
+          <div class="outcome-main">${esc(cfg.outcomeMain)}</div>
+          <div class="outcome-sub">${esc(cfg.outcomeSub)}</div>
         </div>
-        <div class="builder-actions">
-          <button class="button button-quiet" type="button" id="guide-prefill-btn">Put in Chat</button>
-          <button class="button button-dark" type="button" id="guide-send-btn">Ask Nexus now <span>↗</span></button>
+      </div>
+
+      <div class="stage-actions">
+        <div class="stage-actions-right">
+          <button class="button button-quiet button-sm" type="button" id="guide-prefill-btn">Put in Chat</button>
+          <button class="button button-primary button-sm" type="button" id="guide-send-btn">Try in Chat ${icon("arrowUpRight")}</button>
         </div>
-      </section>
-    </div>`;
+      </div>
+    </section>`;
 
   host.querySelectorAll("[data-tree-leaf]").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -1304,7 +1415,7 @@ function renderGuideModalBody() {
     input.addEventListener("input", () => {
       builderDrafts[selectedTreeNode][input.dataset.builderInput] = input.value;
       const previewEl = host.querySelector("#guide-prompt-preview");
-      if (previewEl) previewEl.textContent = buildTreePrompt(selectedTreeNode);
+      if (previewEl) previewEl.value = buildTreePrompt(selectedTreeNode);
     });
   });
 
@@ -1314,14 +1425,17 @@ function renderGuideModalBody() {
     openEntry(entryType);
   });
 
+  const getActivePrompt = () => (host.querySelector("#guide-prompt-preview")?.value ?? buildTreePrompt(selectedTreeNode)).trim();
+
   host.querySelector("#guide-prefill-btn")?.addEventListener("click", () => {
-    const prompt = buildTreePrompt(selectedTreeNode);
+    const prompt = getActivePrompt();
     document.querySelector("#guide-modal")?.close();
     applyChatPrefill(prompt, selectedTreeNode);
   });
 
   host.querySelector("#guide-send-btn")?.addEventListener("click", () => {
-    const prompt = buildTreePrompt(selectedTreeNode);
+    const prompt = getActivePrompt();
+    if (!prompt) return;
     document.querySelector("#guide-modal")?.close();
     if (currentView !== "chat") setView("chat");
     sendMessage(prompt);
@@ -1334,22 +1448,100 @@ function openGuideModal(nodeId = selectedTreeNode) {
   document.querySelector("#guide-modal")?.showModal();
 }
 
+function setInsightsDrawer(open) {
+  insightsDrawerOpen = Boolean(open);
+  const panel = document.querySelector("#insights-panel");
+  const toggleBtn = document.querySelector("#insights-drawer-toggle");
+  panel?.classList.toggle("drawer-open", insightsDrawerOpen);
+  drawerBackdrop?.classList.toggle("open", insightsDrawerOpen);
+  if (toggleBtn) toggleBtn.setAttribute("aria-expanded", String(insightsDrawerOpen));
+}
+
+function closeProfileMenu() {
+  profileMenuOpen = false;
+  const menu = document.querySelector("#profile-menu");
+  const btn = document.querySelector("#profile-button");
+  menu?.classList.add("is-hidden");
+  btn?.setAttribute("aria-expanded", "false");
+}
+
+function toggleProfileMenu() {
+  profileMenuOpen = !profileMenuOpen;
+  const menu = document.querySelector("#profile-menu");
+  const btn = document.querySelector("#profile-button");
+  menu?.classList.toggle("is-hidden", !profileMenuOpen);
+  btn?.setAttribute("aria-expanded", String(profileMenuOpen));
+  if (profileMenuOpen) menu?.querySelector("[role='menuitem']")?.focus();
+}
+
+function setupMenuKeyboardNavigation(menuEl, closeFn, triggerEl) {
+  if (!menuEl) return;
+  menuEl.addEventListener("keydown", event => {
+    const items = [...menuEl.querySelectorAll("[role='menuitem']")];
+    if (!items.length) return;
+    const idx = items.indexOf(document.activeElement);
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      items[(idx + 1) % items.length].focus();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      items[(idx - 1 + items.length) % items.length].focus();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      closeFn();
+      triggerEl?.focus();
+    }
+  });
+}
+
 function bindViewEvents() {
   document.querySelectorAll("[data-add]").forEach(button => button.addEventListener("click", () => openEntry(button.dataset.add)));
   document.querySelectorAll("[data-add-menu]").forEach(button => button.addEventListener("click", () => openEntryChooser(button.dataset.addMenu)));
   document.querySelectorAll("[data-health-tab]").forEach(button => button.addEventListener("click", () => { healthTab = button.dataset.healthTab; render(); }));
   document.querySelectorAll("[data-productivity-tab]").forEach(button => button.addEventListener("click", () => { productivityTab = button.dataset.productivityTab; render(); }));
-  document.querySelectorAll("[data-prompt]").forEach(button => button.addEventListener("click", () => sendMessage(button.dataset.prompt)));
+  document.querySelectorAll("[data-prompt]").forEach(button => button.addEventListener("click", () => {
+    setInsightsDrawer(false);
+    sendMessage(button.dataset.prompt);
+  }));
+  document.querySelectorAll("[data-prefill]").forEach(button => button.addEventListener("click", () => {
+    applyChatPrefill(button.dataset.prefill);
+  }));
   document.querySelectorAll("[data-thread-id]").forEach(button => button.addEventListener("click", () => openThread(button.dataset.threadId).catch(error => toast(error.message))));
-  document.querySelectorAll("[data-open-guide]").forEach(button => button.addEventListener("click", () => openGuideModal(button.dataset.openGuide)));
+  document.querySelectorAll("[data-open-guide]").forEach(button => button.addEventListener("click", () => {
+    setInsightsDrawer(false);
+    openGuideModal(button.dataset.openGuide);
+  }));
   document.querySelectorAll("[data-jump-view]").forEach(button => button.addEventListener("click", () => setView(button.dataset.jumpView)));
   document.querySelectorAll("[data-progress-range]").forEach(button => button.addEventListener("click", () => {
     progressRange = button.dataset.progressRange;
     render();
   }));
+  document.querySelector("#show-all-btn")?.addEventListener("click", () => {
+    showAllStats = !showAllStats;
+    render();
+  });
+  document.querySelector("#drawer-close-btn")?.addEventListener("click", () => setInsightsDrawer(false));
+
+  const moreBtn = document.querySelector("#more-intents-btn");
+  const moreMenu = document.querySelector("#more-intents-menu");
+  moreBtn?.addEventListener("click", event => {
+    event.stopPropagation();
+    moreMenuOpen = !moreMenuOpen;
+    moreMenu?.classList.toggle("is-hidden", !moreMenuOpen);
+    moreBtn.setAttribute("aria-expanded", String(moreMenuOpen));
+    if (moreMenuOpen) moreMenu?.querySelector("[role='menuitem']")?.focus();
+  });
+  setupMenuKeyboardNavigation(moreMenu, () => {
+    moreMenuOpen = false;
+    moreMenu?.classList.add("is-hidden");
+    moreBtn?.setAttribute("aria-expanded", "false");
+  }, moreBtn);
+
   document.querySelectorAll("[data-intent-id]").forEach(button => button.addEventListener("click", () => {
     const intent = QUICK_INTENTS.find(i => i.id === button.dataset.intentId);
-    if (intent) applyChatPrefill(intent.template, intent.id);
+    if (!intent) return;
+    if (intent.autoSend) sendMessage(intent.template);
+    else applyChatPrefill(intent.template, intent.id);
   }));
   document.querySelector("#clear-intent-btn")?.addEventListener("click", () => {
     activeIntent = "";
@@ -1366,13 +1558,20 @@ function bindViewEvents() {
     });
 
     const input = document.querySelector("#chat-input");
-    input?.addEventListener("input", () => autoResizeInput(input));
-    input?.addEventListener("keydown", event => {
-      if (event.key === "Enter" && !event.shiftKey) {
-        event.preventDefault();
-        form.requestSubmit();
-      }
-    });
+    if (input) {
+      input.value = chatDraft;
+      autoResizeInput(input);
+      input.addEventListener("input", () => {
+        chatDraft = input.value;
+        autoResizeInput(input);
+      });
+      input.addEventListener("keydown", event => {
+        if (event.key === "Enter" && !event.shiftKey) {
+          event.preventDefault();
+          form.requestSubmit();
+        }
+      });
+    }
   }
 
   const search = document.querySelector("#history-search");
@@ -1397,6 +1596,8 @@ function startNewChat() {
   data.activeThreadId = null;
   openThreadMenuId = null;
   activeIntent = "";
+  chatDraft = "";
+  moreMenuOpen = false;
   data.messages = structuredClone(initialData.messages);
   saveData();
   if (currentView !== "chat") setView("chat");
@@ -1409,7 +1610,7 @@ async function sendMessage(text) {
   const value = text.trim();
   if (!value || isStreamingReply) return;
   if (value.length > 1000) {
-    data.messages.push({ role: "assistant", text: "Your message is too long. Please keep it under 1,000 characters.", meta: "MESSAGE TOO LONG", time: Date.now(), timeLabel: timeNow() });
+    data.messages.push({ role: "assistant", text: "Your message is too long. Please keep it under 1,000 characters.", meta: "Message too long", time: Date.now(), timeLabel: timeNow() });
     saveData();
     render();
     return;
@@ -1417,6 +1618,9 @@ async function sendMessage(text) {
 
   isStreamingReply = true;
   activeIntent = "";
+  chatDraft = "";
+  moreMenuOpen = false;
+  recordActivityToday();
   const threadIdForRequest = currentThreadId || data.activeThreadId || null;
   data.messages.push({ role: "user", text: value, time: Date.now(), timeLabel: timeNow() });
   saveData();
@@ -1495,7 +1699,7 @@ async function sendMessage(text) {
         : isHttpError
           ? error.message
           : "Try again, service under maintenance.",
-      meta: isHttpError ? "REQUEST COULD NOT BE COMPLETED" : "CONNECTION NEEDED",
+      meta: isHttpError ? "Request could not be completed" : "Connection needed",
       ...(!isHttpError ? { icon: "engineering" } : {}),
       time: Date.now(),
       timeLabel: timeNow(),
@@ -1512,6 +1716,8 @@ function beginNewAppChat() {
   currentThreadId = null;
   data.activeThreadId = null;
   activeIntent = "";
+  chatDraft = "";
+  moreMenuOpen = false;
   data.messages = structuredClone(initialData.messages);
   saveData();
 }
@@ -1549,7 +1755,7 @@ async function requestAssistantReply(message, threadId) {
     text: payload.response,
     threadId: payload.thread_id,
     credits: payload.credits || null,
-    meta: "NEXUS RESPONSE",
+    meta: "Nexus",
   };
 }
 
@@ -1608,30 +1814,30 @@ async function requestAssistantReplyStream(message, threadId, { onDelta } = {}) 
     text: finalPayload?.response ?? accumulated,
     threadId: finalPayload?.thread_id || threadId,
     credits: finalPayload?.credits || null,
-    meta: "NEXUS RESPONSE",
+    meta: "Nexus",
   };
 }
 
 const entryConfig = {
-  workouts: { kicker: "HEALTH / MOVEMENT", title: "Log a workout", fields: [["workout_type", "Activity", "text", "e.g. Run, strength training"], ["duration_minutes", "Duration in minutes", "number", "e.g. 30"], ["calories_burned", "Calories burned (optional)", "number", "e.g. 250"], ["workout_date", "Workout date", "date", ""], ["notes", "Notes (optional)", "textarea", "How did it feel?"]] },
-  meals: { kicker: "HEALTH / NUTRITION", title: "Log a meal", fields: [["meal_type", "Meal type", "text", "e.g. Breakfast, lunch, snack"], ["description", "What did you eat?", "textarea", "Describe your meal"], ["calories", "Calories (optional)", "number", "e.g. 500"], ["meal_date", "Meal date", "date", ""]] },
-  sleep: { kicker: "HEALTH / REST", title: "Log your sleep", fields: [["sleep_date", "Sleep date", "date", ""], ["sleep_hours", "Hours slept", "number", "e.g. 7.5"], ["sleep_quality", "Sleep quality", "select", "Poor|Okay|Good|Excellent"], ["notes", "Notes (optional)", "textarea", "How rested do you feel?"]] },
-  tasks: { kicker: "PRODUCTIVITY / TASKS", title: "Add a task", fields: [["title", "What needs doing?", "text", "A clear, small next step"], ["description", "Description (optional)", "textarea", "Add a little context"], ["status", "Status", "select", "pending|in progress|completed"], ["priority", "Priority", "select", "low|medium|high"], ["due_date", "Due date", "date", ""]] },
-  habits: { kicker: "PRODUCTIVITY / HABITS", title: "Start a habit", fields: [["name", "What would you like to practice?", "text", "e.g. Drink water (L)"], ["description", "Description (optional)", "textarea", "Make it easy to begin"], ["frequency", "How often?", "select", "Daily|A few times a week|Weekly"], ["target_count", "Target count", "number", "e.g. 3"], ["current_streak", "Current streak", "number", "e.g. 0"], ["longest_streak", "Longest streak", "number", "e.g. 0"], ["is_active", "Active habit", "checkbox", ""]] },
-  reflections: { kicker: "PRODUCTIVITY / REFLECTION", title: "Save a reflection", fields: [["content", "What’s on your mind?", "textarea", "A small win, a thought, or something you learned"], ["mood", "Mood (optional)", "select", "Calm|Good|Tired|Stressed|Excited"], ["reflection_date", "Reflection date", "date", ""]] },
+  workouts: { kicker: "Health / Movement", title: "Log a workout", fields: [["workout_type", "Activity", "text", "e.g. Run, strength training"], ["duration_minutes", "Duration in minutes", "number", "e.g. 30"], ["calories_burned", "Calories burned (optional)", "number", "e.g. 250"], ["workout_date", "Workout date", "date", ""], ["notes", "Notes (optional)", "textarea", "How did it feel?"]] },
+  meals: { kicker: "Health / Nutrition", title: "Log a meal", fields: [["meal_type", "Meal type", "text", "e.g. Breakfast, lunch, snack"], ["description", "What did you eat?", "textarea", "Describe your meal"], ["calories", "Calories (optional)", "number", "e.g. 500"], ["meal_date", "Meal date", "date", ""]] },
+  sleep: { kicker: "Health / Rest", title: "Log your sleep", fields: [["sleep_date", "Sleep date", "date", ""], ["sleep_hours", "Hours slept", "number", "e.g. 7.5"], ["sleep_quality", "Sleep quality", "select", "Poor|Okay|Good|Excellent"], ["notes", "Notes (optional)", "textarea", "How rested do you feel?"]] },
+  tasks: { kicker: "Productivity / Tasks", title: "Add a task", fields: [["title", "What needs doing?", "text", "A clear, small next step"], ["description", "Description (optional)", "textarea", "Add a little context"], ["status", "Status", "select", "pending|in progress|completed"], ["priority", "Priority", "select", "low|medium|high"], ["due_date", "Due date", "date", ""]] },
+  habits: { kicker: "Productivity / Habits", title: "Start a habit", fields: [["name", "What would you like to practice?", "text", "e.g. Drink water (L)"], ["description", "Description (optional)", "textarea", "Make it easy to begin"], ["frequency", "How often?", "select", "Daily|A few times a week|Weekly"], ["target_count", "Target count", "number", "e.g. 3"], ["current_streak", "Current streak", "number", "e.g. 0"], ["longest_streak", "Longest streak", "number", "e.g. 0"], ["is_active", "Active habit", "checkbox", ""]] },
+  reflections: { kicker: "Productivity / Reflection", title: "Save a reflection", fields: [["content", "What’s on your mind?", "textarea", "A small win, a thought, or something you learned"], ["mood", "Mood (optional)", "select", "Calm|Good|Tired|Stressed|Excited"], ["reflection_date", "Reflection date", "date", ""]] },
 };
 
 let activeEntryType = "";
 
 function openEntryChooser(domain) {
   const choices = domain === "health"
-    ? [["workouts", "Workout", "Movement, duration, calories, and notes", "◉"], ["meals", "Meal", "Food, calories, and meal notes", "◌"], ["sleep", "Sleep", "Sleep duration, quality, and notes", "☾"]]
-    : [["tasks", "Task", "Title, status, priority, and due date", "⌘"], ["habits", "Habit", "Frequency, targets, and streak details", "✳"], ["reflections", "Reflection", "Thoughts, mood, and reflection date", "✎"]];
+    ? [["workouts", "Workout", "Movement, duration, calories, and notes", "activity"], ["meals", "Meal", "Food, calories, and meal notes", "utensils"], ["sleep", "Sleep", "Sleep duration, quality, and notes", "moon"]]
+    : [["tasks", "Task", "Title, status, priority, and due date", "checkSquare"], ["habits", "Habit", "Frequency, targets, and streak details", "repeat"], ["reflections", "Reflection", "Thoughts, mood, and reflection date", "pen"]];
 
   activeEntryType = "";
-  document.querySelector("#modal-kicker").textContent = domain === "health" ? "HEALTH / ADD TO YOUR LOG" : "PRODUCTIVITY / ADD TO YOUR FLOW";
+  document.querySelector("#modal-kicker").textContent = domain === "health" ? "Health / Add to log" : "Productivity / Add to flow";
   document.querySelector("#modal-title").textContent = "What would you like to add?";
-  document.querySelector("#modal-fields").innerHTML = `<div class="entry-choice-list">${choices.map(([type, title, detail, icon]) => `<button class="entry-choice" type="button" data-entry-choice="${type}"><span class="entry-choice-icon">${icon}</span><span><strong>${title}</strong><small>${detail}</small></span><span>↗</span></button>`).join("")}</div>`;
+  document.querySelector("#modal-fields").innerHTML = `<div class="entry-choice-list">${choices.map(([type, title, detail, iconName]) => `<button class="entry-choice" type="button" data-entry-choice="${type}"><span class="entry-choice-icon">${icon(iconName)}</span><span><strong>${title}</strong><small>${detail}</small></span>${icon("arrowUpRight")}</button>`).join("")}</div>`;
   document.querySelector("#modal-submit").hidden = true;
   document.querySelector("#entry-modal").showModal();
   document.querySelectorAll("[data-entry-choice]").forEach(button => button.addEventListener("click", () => {
@@ -1712,7 +1918,7 @@ document.querySelector("#entry-form").addEventListener("submit", async event => 
     await saveStructuredEntry(record);
     const item = { id: id(), title, detail, createdAt: new Date().toISOString(), ...record, done: false };
     data[activeEntryType].push(item);
-    saveData();
+    recordActivityToday();
     document.querySelector("#entry-modal").close();
     render();
     loadBackendLogs().catch(() => { });
@@ -1723,13 +1929,13 @@ document.querySelector("#entry-form").addEventListener("submit", async event => 
 });
 
 document.querySelectorAll(".nav-link").forEach(button => button.addEventListener("click", () => setView(button.dataset.view)));
-document.querySelector("#today-label").textContent = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(new Date()).toUpperCase();
+document.querySelector("#today-label").textContent = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(new Date());
 document.querySelector("#mobile-menu").addEventListener("click", () => {
   document.querySelector("#sidebar").classList.add("open");
   document.querySelector(".mobile-backdrop")?.classList.add("open");
 });
 
-const backdrop = document.createElement("div");
+backdrop = document.createElement("div");
 backdrop.className = "mobile-backdrop";
 backdrop.addEventListener("click", () => {
   document.querySelector("#sidebar").classList.remove("open");
@@ -1737,25 +1943,58 @@ backdrop.addEventListener("click", () => {
 });
 document.body.append(backdrop);
 
+drawerBackdrop = document.createElement("div");
+drawerBackdrop.className = "drawer-backdrop";
+drawerBackdrop.addEventListener("click", () => setInsightsDrawer(false));
+document.body.append(drawerBackdrop);
+
 document.querySelector(".brand")?.addEventListener("click", event => {
   event.preventDefault();
   setView("chat");
 });
-document.querySelector("#about-button").addEventListener("click", () => openGuideModal());
+document.querySelector("#about-button")?.addEventListener("click", () => openGuideModal());
 document.querySelector("#open-guide-btn").addEventListener("click", () => openGuideModal());
-document.querySelector("#profile-button")?.addEventListener("click", () => openGuideModal());
+document.querySelector("#insights-drawer-toggle")?.addEventListener("click", () => setInsightsDrawer(!insightsDrawerOpen));
+
+const profileBtn = document.querySelector("#profile-button");
+const profileMenu = document.querySelector("#profile-menu");
+profileBtn?.addEventListener("click", event => {
+  event.stopPropagation();
+  toggleProfileMenu();
+});
+setupMenuKeyboardNavigation(profileMenu, closeProfileMenu, profileBtn);
+
 document.querySelector("#guide-close-btn").addEventListener("click", () => document.querySelector("#guide-modal")?.close());
+document.querySelector("#entry-modal")?.addEventListener("click", event => {
+  if (event.target === event.currentTarget) event.currentTarget.close();
+});
 document.querySelector("#guide-modal")?.addEventListener("click", event => {
   if (event.target === event.currentTarget) event.currentTarget.close();
 });
 document.querySelector("#credit-pill")?.addEventListener("click", () => {
   const modeNote = creditsState.limitEnabled ? "daily cap enforced" : "soft counter (cap currently off)";
-  toast(`${creditsState.remaining} of ${creditsState.limit} daily AI credits left today (${modeNote}).`);
+  toast(`${creditsState.remaining} of ${creditsState.limit} daily AI credits remaining (${modeNote}).`);
 });
+
 document.addEventListener("click", event => {
   if (openThreadMenuId && !event.target.closest(".recent-chat-item")) {
     openThreadMenuId = null;
     renderRecentChats();
+  }
+  if (profileMenuOpen && !event.target.closest(".profile-wrap")) {
+    closeProfileMenu();
+  }
+  if (moreMenuOpen && !event.target.closest(".more-intents-wrap")) {
+    moreMenuOpen = false;
+    document.querySelector("#more-intents-menu")?.classList.add("is-hidden");
+    document.querySelector("#more-intents-btn")?.setAttribute("aria-expanded", "false");
+  }
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && insightsDrawerOpen) {
+    setInsightsDrawer(false);
+    document.querySelector("#insights-drawer-toggle")?.focus();
   }
 });
 
