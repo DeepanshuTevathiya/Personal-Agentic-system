@@ -9,7 +9,7 @@ const supabaseClient = window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY
 const initialData = {
   messages: [{
     role: "assistant",
-    text: "Hey, I’m Nexus. Log your day in a line or ask how your week went.",
+    text: "Hey, I’m Arc. Log your day in a line or ask how your week went.",
     time: Date.now(),
   }],
   workouts: [],
@@ -91,7 +91,7 @@ const PRIMARY_CHIPS = [
     label: "How does this app work?",
     icon: "helpCircle",
     autoSend: true,
-    summary: "See what Nexus helps you log and review.",
+    summary: "See what Arc helps you log and review.",
     template: "How does this app work?",
   },
   {
@@ -143,7 +143,7 @@ const MORE_CHIPS = [
     id: "reflections",
     label: "Reflect",
     icon: "pen",
-    summary: "Ask Nexus to save a reflection plus your thought (mood is optional).",
+    summary: "Ask Arc to save a reflection plus your thought (mood is optional).",
     template: "Save a reflection for today: ",
   },
   {
@@ -367,7 +367,46 @@ function setAuthStatus(message, isError = false) {
   const status = document.querySelector("#auth-status");
   if (!status) return;
   status.textContent = message;
-  status.classList.toggle("error", isError);
+  status.classList.toggle("has-message", Boolean(message));
+  status.classList.toggle("error", Boolean(isError && message));
+}
+
+function setFieldError(inputSelector, errorSelector, message = "") {
+  const input = document.querySelector(inputSelector);
+  const errorEl = document.querySelector(errorSelector);
+  if (input) {
+    input.classList.toggle("is-invalid", Boolean(message));
+    input.setAttribute("aria-invalid", message ? "true" : "false");
+  }
+  if (errorEl) errorEl.textContent = message;
+}
+
+function validateAuthField(field) {
+  if (field === "email") {
+    const email = document.querySelector("#auth-email")?.value.trim() || "";
+    if (!email) {
+      setFieldError("#auth-email", "#auth-email-error", "Enter your email address.");
+      return false;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setFieldError("#auth-email", "#auth-email-error", "Enter a valid email address.");
+      return false;
+    }
+    setFieldError("#auth-email", "#auth-email-error", "");
+    return true;
+  }
+
+  const password = document.querySelector("#auth-password")?.value || "";
+  if (!password) {
+    setFieldError("#auth-password", "#auth-password-error", "Enter your password.");
+    return false;
+  }
+  if (password.length < 6) {
+    setFieldError("#auth-password", "#auth-password-error", "Password must be at least 6 characters.");
+    return false;
+  }
+  setFieldError("#auth-password", "#auth-password-error", "");
+  return true;
 }
 
 function updateAuthScreen() {
@@ -375,20 +414,92 @@ function updateAuthScreen() {
   const shell = document.querySelector(".app-shell");
   gate?.classList.toggle("is-hidden", Boolean(session));
   shell?.classList.toggle("is-hidden", !session);
+  document.body.classList.toggle("auth-open", !session);
+  window.nexusLanding?.syncVisibility?.();
 }
 
 function updateAuthMode() {
   const signup = authMode === "signup";
-  document.querySelector("#auth-kicker").textContent = signup ? "Create your account" : "Welcome back";
-  document.querySelector("#auth-title").textContent = signup ? "Start with Nexus." : "Your day, connected.";
-  document.querySelector("#auth-copy").textContent = signup ? "Create your account to keep your personal assistant in sync." : "Sign in to continue to your personal chief of staff.";
-  document.querySelector("#auth-submit").textContent = signup ? "Sign up" : "Sign in";
-  document.querySelector("#auth-toggle").textContent = signup ? "Already have an account? Sign in" : "Need an account? Sign up";
-  document.querySelector("#auth-password").autocomplete = signup ? "new-password" : "current-password";
+  document.querySelector("#auth-kicker").textContent = signup ? "New account" : "Sign in";
+  document.querySelector("#auth-title").textContent = signup ? "Create your account" : "Welcome back";
+  document.querySelector("#auth-copy").textContent = signup
+    ? "Start logging your health and work in one line."
+    : "Sign in to your personal chief of staff.";
+
+  const submitLabel = document.querySelector("#auth-submit-label");
+  if (submitLabel) submitLabel.textContent = signup ? "Create account" : "Sign in";
+  else document.querySelector("#auth-submit").textContent = signup ? "Create account" : "Sign in";
+
+  document.querySelector("#auth-toggle").textContent = signup
+    ? "Already have an account? Sign in"
+    : "Need an account? Sign up";
+  const passwordEl = document.querySelector("#auth-password");
+  if (passwordEl) {
+    passwordEl.autocomplete = signup ? "new-password" : "current-password";
+    passwordEl.placeholder = signup ? "At least 6 characters" : "Your password";
+  }
+
+  const reassuranceEl = document.querySelector("#auth-reassurance");
+  if (reassuranceEl) {
+    reassuranceEl.textContent = signup
+      ? "Create your account with email or Google. Daily AI credits are tracked in your workspace."
+      : "Sign in with email or Google. Daily AI credits are tracked in your workspace.";
+  }
+
+  const segmented = document.querySelector("#auth-segmented");
+  segmented?.classList.toggle("is-signup", signup);
+  segmented?.querySelectorAll("[data-auth-tab]").forEach(tab => {
+    const active = tab.dataset.authTab === authMode;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
+  });
+
+  const headerCopy = document.querySelector("#auth-mode-copy");
+  if (headerCopy) {
+    headerCopy.classList.remove("is-entering");
+    void headerCopy.offsetWidth;
+    headerCopy.classList.add("is-entering");
+  }
+}
+
+function setAuthMode(nextMode) {
+  const normalized = nextMode === "signup" ? "signup" : "signin";
+  if (authMode !== normalized) {
+    authMode = normalized;
+    updateAuthMode();
+    setAuthStatus("");
+  } else {
+    updateAuthMode();
+  }
+  setFieldError("#auth-email", "#auth-email-error", "");
+  setFieldError("#auth-password", "#auth-password-error", "");
+}
+
+window.setNexusAuthMode = setAuthMode;
+
+function togglePasswordVisibility() {
+  const input = document.querySelector("#auth-password");
+  const btn = document.querySelector("#auth-password-toggle");
+  if (!input || !btn) return;
+  const showing = input.type === "text";
+  input.type = showing ? "password" : "text";
+  btn.setAttribute("aria-pressed", String(!showing));
+  btn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+  btn.title = showing ? "Show password" : "Hide password";
+  btn.querySelector(".eye-open")?.classList.toggle("is-hidden", !showing);
+  btn.querySelector(".eye-closed")?.classList.toggle("is-hidden", showing);
 }
 
 async function handleAuthSubmit(event) {
   event.preventDefault();
+  const emailValid = validateAuthField("email");
+  const passwordValid = validateAuthField("password");
+  if (!emailValid || !passwordValid) {
+    document.querySelector(!emailValid ? "#auth-email" : "#auth-password")?.focus();
+    return;
+  }
+
   if (!supabaseClient) {
     setAuthStatus("Add your Supabase URL and anon key in config.js first.", true);
     return;
@@ -397,7 +508,11 @@ async function handleAuthSubmit(event) {
   const email = document.querySelector("#auth-email").value.trim();
   const password = document.querySelector("#auth-password").value;
   const submit = document.querySelector("#auth-submit");
+  const submitLabel = document.querySelector("#auth-submit-label");
   submit.disabled = true;
+  submit.classList.add("is-loading");
+  submit.setAttribute("aria-busy", "true");
+  if (submitLabel) submitLabel.textContent = authMode === "signup" ? "Creating account..." : "Signing in...";
   setAuthStatus(authMode === "signup" ? "Creating your account..." : "Signing you in...");
 
   const result = authMode === "signup"
@@ -405,6 +520,10 @@ async function handleAuthSubmit(event) {
     : await supabaseClient.auth.signInWithPassword({ email, password });
 
   submit.disabled = false;
+  submit.classList.remove("is-loading");
+  submit.removeAttribute("aria-busy");
+  updateAuthMode();
+
   if (result.error) {
     setAuthStatus(result.error.message, true);
     return;
@@ -423,12 +542,20 @@ async function signInWithGoogle() {
     setAuthStatus("Add your Supabase URL and anon key in config.js first.", true);
     return;
   }
+  const googleBtn = document.querySelector("#auth-google");
+  const googleLabel = document.querySelector("#auth-google-label");
+  if (googleBtn) googleBtn.disabled = true;
+  if (googleLabel) googleLabel.textContent = "Opening Google...";
   setAuthStatus("Opening Google sign in...");
   const { error } = await supabaseClient.auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo: window.location.origin },
   });
-  if (error) setAuthStatus(error.message, true);
+  if (error) {
+    if (googleBtn) googleBtn.disabled = false;
+    if (googleLabel) googleLabel.textContent = "Continue with Google";
+    setAuthStatus(error.message, true);
+  }
 }
 
 async function signOut() {
@@ -489,7 +616,7 @@ async function loadAccountProfile() {
   if (payload.email) {
     const cleanEmail = String(payload.email).trim();
     const handle = cleanEmail.split("@")[0] || "Account";
-    if (avatar) avatar.textContent = cleanEmail[0]?.toUpperCase() || "N";
+    if (avatar) avatar.textContent = cleanEmail[0]?.toUpperCase() || "A";
     if (profileName) profileName.textContent = handle;
     if (profileEmail) profileEmail.textContent = cleanEmail;
     if (profileButton) profileButton.title = `${cleanEmail} — Account menu`;
@@ -501,10 +628,37 @@ async function boot() {
   document.querySelector("#auth-google").addEventListener("click", signInWithGoogle);
   document.querySelector("#logout-button").addEventListener("click", signOut);
   document.querySelector("#auth-toggle").addEventListener("click", () => {
-    authMode = authMode === "signin" ? "signup" : "signin";
-    updateAuthMode();
-    setAuthStatus("");
+    setAuthMode(authMode === "signin" ? "signup" : "signin");
   });
+  document.querySelector("#auth-password-toggle")?.addEventListener("click", togglePasswordVisibility);
+
+  const emailInput = document.querySelector("#auth-email");
+  const passwordInput = document.querySelector("#auth-password");
+  emailInput?.addEventListener("blur", () => {
+    if (emailInput.value.trim()) validateAuthField("email");
+  });
+  emailInput?.addEventListener("input", () => {
+    if (emailInput.classList.contains("is-invalid")) validateAuthField("email");
+  });
+  passwordInput?.addEventListener("blur", () => {
+    if (passwordInput.value) validateAuthField("password");
+  });
+  passwordInput?.addEventListener("input", () => {
+    if (passwordInput.classList.contains("is-invalid")) validateAuthField("password");
+  });
+
+  const segTabs = Array.from(document.querySelectorAll("[data-auth-tab]"));
+  segTabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => setAuthMode(tab.dataset.authTab));
+    tab.addEventListener("keydown", event => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      const nextTab = segTabs[(index + (event.key === "ArrowRight" ? 1 : -1) + segTabs.length) % segTabs.length];
+      setAuthMode(nextTab.dataset.authTab);
+      nextTab.focus();
+    });
+  });
+
   updateAuthMode();
 
   if (!supabaseClient) {
@@ -592,7 +746,7 @@ function normalizeBackendLog(item, index) {
   }
 
   let title = labels[sourceType] || "Saved entry";
-  let detail = cleanNoneDetail(raw) || "Saved by Nexus";
+  let detail = cleanNoneDetail(raw) || "Saved by Arc";
   let status = parsed?.status || item.status || "";
   let frequency = parsed?.frequency || "";
   let due = parsed?.due_date || item.due_date || "";
@@ -1120,12 +1274,12 @@ function renderChat() {
   return `${header(
     "Your personal chief of staff",
     `Log your day in a line. See your week <span class="heading-accent">at a glance.</span>`,
-    "Tell Nexus what you did. It connects your health and work and shows how your week went."
+    "Tell Arc what you did. It connects your health and work and shows how your week went."
   )}
     <div class="chat-layout">
       <section class="chat-panel">
         <div class="chat-topline">
-          <div class="chat-agent"><span class="online-dot"></span>Nexus assistant</div>
+          <div class="chat-agent"><span class="online-dot"></span>Arc assistant</div>
           <span class="caption">${isStreamingReply ? "Replying..." : "Ready"}</span>
         </div>
         <div class="chat-messages" id="chat-messages">${messagesHtml}</div>
@@ -1144,7 +1298,7 @@ function renderChat() {
           </div>
           ${intentHelperHtml}
           <div class="compose-box">
-            <textarea id="chat-input" rows="1" placeholder="Tell Nexus what you did today, or ask how your week went..." aria-label="Message Nexus"></textarea>
+            <textarea id="chat-input" rows="1" placeholder="Tell Arc what you did today, or ask how your week went..." aria-label="Message Arc"></textarea>
             <button class="send-button" type="submit" aria-label="Send message">${icon("send")}<span>Send</span></button>
           </div>
           <div class="compose-hint"><span>Enter to send, Shift Enter for new line</span><span></span></div>
@@ -1344,8 +1498,8 @@ function renderGuideModalBody() {
   const previewText = buildTreePrompt(selectedTreeNode);
 
   host.innerHTML = `
-    <div class="tree-canvas" aria-label="Interactive Nexus tree">
-      <div class="tree-root">${icon("sparkles")}<span>Nexus</span></div>
+    <div class="tree-canvas" aria-label="Interactive Arc tree">
+      <div class="tree-root"><span class="tree-root-badge"><img src="./arc-logo.png" alt="" class="brand-logo-img" /></span><span>Arc</span></div>
       <div class="tree-trunk" aria-hidden="true"></div>
       <div class="tree-branches">
         ${TREE_BRANCHES.map(branch => `
@@ -1755,7 +1909,7 @@ async function requestAssistantReply(message, threadId) {
     text: payload.response,
     threadId: payload.thread_id,
     credits: payload.credits || null,
-    meta: "Nexus",
+    meta: "Arc",
   };
 }
 
@@ -1814,7 +1968,7 @@ async function requestAssistantReplyStream(message, threadId, { onDelta } = {}) 
     text: finalPayload?.response ?? accumulated,
     threadId: finalPayload?.thread_id || threadId,
     credits: finalPayload?.credits || null,
-    meta: "Nexus",
+    meta: "Arc",
   };
 }
 
@@ -1922,7 +2076,7 @@ document.querySelector("#entry-form").addEventListener("submit", async event => 
     document.querySelector("#entry-modal").close();
     render();
     loadBackendLogs().catch(() => { });
-    toast("Saved to your Nexus account.");
+    toast("Saved to your Arc account.");
   } catch (error) {
     toast(error.message);
   }
