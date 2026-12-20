@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#fafafa" />
+  <title>Arc Promo Film</title>
+  <link rel="icon" type="image/png" href="./arc-favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./promo.css" />
+  <script defer src="./promo.js"></script>
+</head>
+
+<body class="promo-body format-landscape">
+  <main class="promo-viewport" id="promo-viewport">
+    <div class="promo-stage-sizer" id="promo-stage-sizer">
+      <!-- Deterministic fixed pixel stage (1920x1080, 1080x1920, or 1080x1080) -->
+      <section class="promo-stage" id="promo-stage" aria-label="Arc standalone product film">
+        <!-- Ambient backdrop -->
+        <div class="promo-backdrop" aria-hidden="true">
+          <div class="promo-dot-grid"></div>
+          <div class="promo-blob p-blob-1"></div>
+          <div class="promo-blob p-blob-2"></div>
+          <div class="promo-blob p-blob-3"></div>
+        </div>
+
+        <!-- Scene 1: Kinetic Hook -->
+        <section class="promo-scene promo-scene-hook" id="scene-hook" aria-label="Opening hook">
+          <div class="promo-hook-badge">
+            <span class="brand-mark brand-logo-wrap"><img src="./arc-logo.png" alt="" class="brand-logo-img" /></span>
+            <span>Arc</span>
+            <span class="promo-demo-pill">Demo</span>
+          </div>
+          <h1 class="promo-hook-title">
+            <span class="hook-row hook-row-1">Your whole week.</span>
+            <span class="hook-row hook-row-2"><span class="heading-accent">One line</span> a day.</span>
+          </h1>
+          <p class="promo-hook-sub">Health and work connected inside one calm workspace.</p>
+        </section>
+
+        <!-- Scene 2: Isolated Scripted Sign In Card -->
+        <section class="promo-scene promo-scene-auth" id="scene-auth" aria-label="Demo sign in">
+          <div class="auth-card promo-auth-card" id="promo-auth-card">
+            <div class="auth-brand">
+              <span class="brand-mark brand-logo-wrap"><img src="./arc-logo.png" alt="" class="brand-logo-img" /></span>
+              <span class="brand-name">Arc</span>
+              <span class="brand-pill">Demo</span>
+            </div>
+            <div class="auth-segmented" aria-hidden="true">
+              <span class="auth-seg-thumb"></span>
+              <div class="auth-seg-btn active">Sign in</div>
+              <div class="auth-seg-btn">Sign up</div>
+            </div>
+            <h2 class="auth-card-title">Welcome back</h2>
+            <p class="auth-copy">Sign in to your personal chief of staff.</p>
+            <div class="auth-form">
+              <div class="form-field">
+                <span class="field-label">Email</span>
+                <div class="form-input promo-fake-input">alex@example.com</div>
+              </div>
+              <div class="form-field">
+                <span class="field-label">Password</span>
+                <div class="form-input promo-fake-input">••••••••••</div>
+              </div>
+              <div class="button button-primary auth-submit">Sign in</div>
+            </div>
+            <div class="auth-divider"><span>or continue with</span></div>
+            <button class="button auth-google promo-google-btn" id="promo-google-btn" type="button" tabindex="-1">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="google-mark">
+                <path fill="#4285F4"
+                  d="M21.35 12.23c0-.72-.06-1.42-.18-2.09H12v3.96h5.24a4.48 4.48 0 0 1-1.94 2.94v2.45h3.14c1.84-1.7 2.91-4.2 2.91-7.26Z" />
+                <path fill="#34A853"
+                  d="M12 21.6c2.63 0 4.84-.87 6.46-2.36l-3.14-2.45c-.87.58-1.98.92-3.32.92-2.55 0-4.71-1.72-5.49-4.03H3.27v2.53A9.76 9.76 0 0 0 12 21.6Z" />
+                <path fill="#FBBC05"
+                  d="M6.51 13.68a5.86 5.86 0 0 1 0-3.36V7.79H3.27a9.78 9.78 0 0 0 0 8.42l3.24-2.53Z" />
+                <path fill="#EA4335"
+                  d="M12 6.29c1.43 0 2.71.49 3.73 1.46l2.8-2.8C16.84 3.37 14.63 2.4 12 2.4a9.76 9.76 0 0 0-8.73 5.39l3.24 2.53C7.29 8.01 9.45 6.29 12 6.29Z" />
+              </svg>
+              <span>Continue with Google</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Scenes 3 to 7: Virtual Camera + Real App Replica -->
+        <section class="promo-scene promo-scene-app" id="scene-app" aria-label="Demo workspace">
+          <div class="promo-camera-rig" id="promo-camera-rig">
+            <div class="promo-app-frame" id="promo-app-frame">
+              <div class="app-shell promo-app-shell">
+                <aside class="sidebar promo-sidebar" id="promo-sidebar" aria-label="Demo sidebar">
+                  <div class="brand">
+                    <span class="brand-mark brand-logo-wrap"><img src="./arc-logo.png" alt="" class="brand-logo-img" /></span>
+                    <span class="brand-name">Arc</span>
+                    <span class="brand-pill">Demo</span>
+                  </div>
+
+                  <nav class="main-nav" aria-label="Demo sections">
+                    <div class="chat-nav-row">
+                      <div class="nav-link active">
+                        <span class="nav-icon" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" class="line-icon"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
+                        </span>
+                        <span>Chat</span>
+                      </div>
+                      <div class="new-chat-sidebar" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" class="line-icon"><path d="M12 5v14M5 12h14" /></svg>
+                      </div>
+                    </div>
+                    <div class="nav-link">
+                      <span class="nav-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" class="line-icon"><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></svg>
+                      </span>
+                      <span>Health</span>
+                    </div>
+                    <div class="nav-link">
+                      <span class="nav-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" class="line-icon"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>
+                      </span>
+                      <span>Productivity</span>
+                    </div>
+                    <div class="nav-link">
+                      <span class="nav-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" class="line-icon"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
+                      </span>
+                      <span>History</span>
+                    </div>
+                  </nav>
+
+                  <section class="recent-chat-section" aria-label="Demo recent chats">
+                    <div class="sidebar-section-label">Recent chats</div>
+                    <div class="recent-chat-list">
+                      <div class="recent-chat-item active">
+                        <span class="recent-chat-row">
+                          <span class="recent-chat-btn">Weekly check in</span>
+                        </span>
+                      </div>
+                      <div class="recent-chat-item">
+                        <span class="recent-chat-row">
+                          <span class="recent-chat-btn">Morning routine</span>
+                        </span>
+                      </div>
+                    </div>
+                  </section>
+
+                  <div class="sidebar-bottom">
+                    <div class="credit-pill sidebar-credit">
+                      <span class="credit-pill-dot" aria-hidden="true"></span>
+                      <span>Demo workspace</span>
+                    </div>
+                  </div>
+                </aside>
+
+                <div class="main-area promo-main-area">
+                  <header class="topbar promo-topbar" id="promo-topbar">
+                    <div class="topbar-left">
+                      <span class="promo-mobile-logo">
+                        <span class="brand-mark brand-logo-wrap"><img src="./arc-logo.png" alt="" class="brand-logo-img" /></span>
+                      </span>
+                      <h2 class="topbar-title">Chat</h2>
+                      <span class="sample-badge">Demo</span>
+                    </div>
+                    <div class="topbar-right">
+                      <span class="today-label">Thu, Dec 20</span>
+                      <div class="guide-pill">
+                        <svg viewBox="0 0 24 24" class="line-icon" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><line x1="12" y1="17" x2="12.01" y2="17" /></svg>
+                        <span>How it works</span>
+                      </div>
+                      <div class="profile-button">
+                        <span class="avatar">A</span>
+                        <span class="promo-avatar-name">Alex</span>
+                      </div>
+                    </div>
+                  </header>
+
+                  <div class="view-host promo-view-host">
+                    <div class="page-heading promo-page-heading" id="promo-page-heading">
+                      <div>
+                        <span class="hero-eyebrow">Your personal chief of staff</span>
+                        <h1>Log your day in a line. See your week <span class="heading-accent">at a glance.</span></h1>
+                        <p>Tell Arc what you did. It connects your health and work and shows how your week went.</p>
+                      </div>
+                    </div>
+
+                    <div class="chat-layout promo-chat-layout" id="promo-chat-layout">
+                      <section class="chat-panel promo-chat-panel" id="promo-chat-panel" aria-label="Demo chat panel">
+                        <div class="chat-topline">
+                          <div class="chat-agent"><span class="online-dot"></span>Arc assistant</div>
+                          <span class="caption" id="promo-chat-status">Ready</span>
+                        </div>
+
+                        <div class="chat-messages promo-chat-messages" id="promo-chat-messages"></div>
+
+                        <div class="chat-compose promo-chat-compose" id="promo-chat-compose">
+                          <div class="intent-bar" role="toolbar" aria-label="Demo quick actions">
+                            <button class="intent-chip" id="promo-chip-week" type="button" tabindex="-1">
+                              <svg viewBox="0 0 24 24" class="line-icon" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" /></svg>
+                              <span>Week progress</span>
+                            </button>
+                            <button class="intent-chip" id="promo-chip-workout" type="button" tabindex="-1">
+                              <svg viewBox="0 0 24 24" class="line-icon" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></svg>
+                              <span>Log workout</span>
+                            </button>
+                            <button class="intent-chip" id="promo-chip-meal" type="button" tabindex="-1">
+                              <svg viewBox="0 0 24 24" class="line-icon" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /><path d="M7 2v20" /><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" /></svg>
+                              <span>Log meal</span>
+                            </button>
+                            <button class="intent-chip" id="promo-chip-sleep" type="button" tabindex="-1">
+                              <svg viewBox="0 0 24 24" class="line-icon" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
+                              <span>Log sleep</span>
+                            </button>
+                          </div>
+
+                          <div class="intent-helper is-hidden" id="promo-intent-helper">
+                            <span><strong>Log sleep</strong> · Include hours slept (quality is optional).</span>
+                          </div>
+
+                          <div class="compose-box promo-compose-box" id="promo-compose-box">
+                            <div class="promo-compose-input" id="promo-compose-input">
+                              <span class="promo-placeholder">Tell Arc what you did today, or ask how your week went...</span>
+                            </div>
+                            <button class="send-button promo-send-btn" id="promo-send-btn" type="button" tabindex="-1" aria-label="Send demo message">
+                              <svg viewBox="0 0 24 24" class="line-icon"><line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" /></svg>
+                              <span>Send</span>
+                            </button>
+                          </div>
+                        </div>
+                      </section>
+
+                      <aside class="suggestion-panel promo-week-panel" id="promo-week-panel" aria-label="Demo This week panel">
+                        <section class="progress-card promo-progress-card" id="promo-progress-card">
+                          <div class="progress-head">
+                            <div>
+                              <h3 class="progress-title">This week</h3>
+                              <p class="progress-summary-line" id="promo-week-summary">1 workout, 3 tasks done</p>
+                            </div>
+                            <div class="range-toggle" aria-hidden="true">
+                              <span class="range-btn active">7D</span>
+                              <span class="range-btn">30D</span>
+                            </div>
+                          </div>
+
+                          <div class="key-stats-list">
+                            <div class="key-stat-row" id="promo-row-workouts">
+                              <span class="key-stat-left">
+                                <svg viewBox="0 0 24 24" class="line-icon" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></svg>
+                                <span>Workouts</span>
+                              </span>
+                              <span class="key-stat-val num-mono" id="promo-val-workouts">1</span>
+                            </div>
+                            <div class="key-stat-row" id="promo-row-sleep">
+                              <span class="key-stat-left">
+                                <svg viewBox="0 0 24 24" class="line-icon" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
+                                <span>Sleep nights logged</span>
+                              </span>
+                              <span class="key-stat-val num-mono" id="promo-val-sleep">4</span>
+                            </div>
+                            <div class="key-stat-row" id="promo-row-tasks">
+                              <span class="key-stat-left">
+                                <svg viewBox="0 0 24 24" class="line-icon" aria-hidden="true"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>
+                                <span>Tasks done</span>
+                              </span>
+                              <span class="key-stat-val num-mono" id="promo-val-tasks">3</span>
+                            </div>
+                          </div>
+
+                          <div class="week-strip-box">
+                            <div class="week-strip-head">
+                              <span>Example 7 day activity</span>
+                              <span class="num-mono" id="promo-days-count">3/7 days</span>
+                            </div>
+                            <div class="week-dots-row" id="promo-week-dots">
+                              <span class="day-dot-cell"><span class="day-dot has-log"></span><span class="day-dot-label">M</span></span>
+                              <span class="day-dot-cell"><span class="day-dot has-log"></span><span class="day-dot-label">T</span></span>
+                              <span class="day-dot-cell"><span class="day-dot has-log"></span><span class="day-dot-label">W</span></span>
+                              <span class="day-dot-cell"><span class="day-dot"></span><span class="day-dot-label">T</span></span>
+                              <span class="day-dot-cell"><span class="day-dot"></span><span class="day-dot-label">F</span></span>
+                              <span class="day-dot-cell"><span class="day-dot"></span><span class="day-dot-label">S</span></span>
+                              <span class="day-dot-cell"><span class="day-dot"></span><span class="day-dot-label">S</span></span>
+                            </div>
+                          </div>
+
+                          <button class="button button-primary progress-review-btn" id="promo-summary-btn" type="button" tabindex="-1">
+                            <span>See full week summary</span>
+                            <svg viewBox="0 0 24 24" class="line-icon" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7" /><polyline points="7 7 17 7 17 17" /></svg>
+                          </button>
+                        </section>
+                      </aside>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Scene 8: End Card CTA -->
+        <section class="promo-scene promo-scene-end" id="scene-end" aria-label="Call to action">
+          <div class="promo-end-card">
+            <div class="promo-end-logo">
+              <span class="brand-mark brand-logo-wrap promo-end-mark"><img src="./arc-logo.png" alt="" class="brand-logo-img" /></span>
+              <span class="promo-end-name">Arc</span>
+            </div>
+            <h2 class="promo-end-title">Log your day in a line.<br />See your week <span class="heading-accent">at a glance.</span></h2>
+            <div class="promo-end-actions">
+              <a class="button button-primary promo-end-cta" id="promo-end-cta" href="https://arc-cos.vercel.app">
+                <span>Try Arc</span>
+                <svg viewBox="0 0 24 24" class="line-icon" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7" /><polyline points="7 7 17 7 17 17" /></svg>
+              </a>
+              <span class="promo-url-placeholder num-mono" id="promo-url-placeholder">https://arc-cos.vercel.app</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Bottom Caption Pill with Lime Number Badge -->
+        <div class="promo-caption-wrap" id="promo-caption-wrap" aria-live="polite">
+          <div class="promo-caption-pill is-hidden" id="promo-caption-pill">
+            <span class="promo-caption-num num-mono" id="promo-caption-num">1</span>
+            <span class="promo-caption-text" id="promo-caption-text">Start in seconds</span>
+          </div>
+        </div>
+
+        <!-- Animated Cursor + Click Ripple -->
+        <div class="promo-cursor" id="promo-cursor" aria-hidden="true">
+          <svg viewBox="0 0 24 24" class="promo-cursor-arrow">
+            <path d="M5.5 3.2 19 12.6l-5.7 1.3-2.6 5.4z" />
+          </svg>
+          <span class="promo-click-ripple" id="promo-click-ripple"></span>
+        </div>
+      </section>
+    </div>
+
+    <!-- Playback Controls Dock (hidden cleanly when record=1 / record=true) -->
+    <aside class="promo-controls" id="promo-controls" aria-label="Film playback controls">
+      <div class="promo-ctrl-group">
+        <button class="button button-sm button-primary" id="ctrl-play" type="button">Play</button>
+        <button class="button button-sm" id="ctrl-pause" type="button">Pause</button>
+        <button class="button button-sm" id="ctrl-restart" type="button">Restart</button>
+      </div>
+
+      <div class="promo-ctrl-scrub">
+        <input id="ctrl-scrub" type="range" min="0" max="45000" step="20" value="0" aria-label="Timeline position" />
+        <span class="num-mono promo-timecode" id="ctrl-timecode">00:00 / 00:45</span>
+      </div>
+
+      <div class="promo-ctrl-group promo-ctrl-options">
+        <label class="promo-select-label">
+          <span>Speed</span>
+          <select id="ctrl-speed" aria-label="Playback speed">
+            <option value="0.5">0.5x</option>
+            <option value="1" selected>1x</option>
+            <option value="1.5">1.5x</option>
+            <option value="2">2x</option>
+          </select>
+        </label>
+
+        <label class="promo-select-label">
+          <span>Cut</span>
+          <select id="ctrl-length" aria-label="Film length">
+            <option value="45">45s</option>
+            <option value="15">15s</option>
+          </select>
+        </label>
+
+        <label class="promo-select-label">
+          <span>Format</span>
+          <select id="ctrl-format" aria-label="Video format">
+            <option value="landscape">Landscape 1920x1080</option>
+            <option value="vertical">Vertical 1080x1920</option>
+            <option value="square">Square 1080x1080</option>
+          </select>
+        </label>
+
+        <button class="button button-sm button-quiet" id="ctrl-record" type="button" title="Open record mode">Record mode</button>
+      </div>
+    </aside>
+  </main>
+</body>
+
+</html>
+

@@ -149,10 +149,10 @@ Format (include ONLY applicable headings):
 **Answer:** 1 short sentence matching what was actually retrieved and/or saved.
 
 ## Health
-(Only applicable details from Health result: **Saved:** or **Found:** / **Not found:** / **Couldn't complete:**; preserve item names, dates, and saved fields on separate lines.)
+(If items were logged or saved, preserve each plain Action: ... Key: Value block verbatim on separate lines without bullets or **bold** around keys; otherwise use **Found:** / **Not found:** / **Couldn't complete:** with item names, dates, and values on separate lines.)
 
 ## Productivity
-(Only applicable details from Productivity result: **Saved / Updated:** or **Found:** / **Not found:** / **Couldn't complete:**; preserve item names, dates, and saved fields on separate lines.)
+(If items were saved or updated, preserve each plain Action: ... Key: Value block verbatim on separate lines without bullets or **bold** around keys; otherwise use **Found:** / **Not found:** / **Couldn't complete:** with item names, dates, and values on separate lines.)
 """),
     ("human", """
     User request: {user_message}

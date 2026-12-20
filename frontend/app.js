@@ -1025,10 +1025,54 @@ function scrollChatToLatest() {
   if (messages) messages.scrollTop = messages.scrollHeight;
 }
 
+function parseStructuredActionBlock(blockText) {
+  const rawLines = String(blockText || "")
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(Boolean);
+  if (!rawLines.length) return null;
+
+  const firstClean = rawLines[0].replace(/^[-*•]\s*/, "");
+  const actionMatch = firstClean.match(/^(?:\*\*)?Action(?:\*\*)?\s*:\s*(.+)$/i);
+  if (!actionMatch) return null;
+
+  const actionTitle = actionMatch[1].replace(/\*\*/g, "").trim();
+  const rows = [];
+  for (let i = 1; i < rawLines.length; i += 1) {
+    const line = rawLines[i].replace(/^[-*•]\s*/, "");
+    const kvMatch = line.match(/^(?:\*\*)?([^:*\n]{1,40})(?:\*\*)?\s*:\s*(.*)$/);
+    if (!kvMatch) {
+      if (isStreamingReply && i === rawLines.length - 1 && !line.includes(" ")) {
+        continue;
+      }
+      return null;
+    }
+    const key = kvMatch[1].trim();
+    const val = kvMatch[2].replace(/\*\*/g, "").trim();
+    if (key && val) rows.push({ key, val });
+  }
+
+  return `<div class="reply-structured-card"><div class="reply-action-pill">Action: ${esc(actionTitle)}</div>${rows.length ? `<div class="reply-kv-list">${rows.map(r => `<div class="reply-kv-row"><span class="reply-kv-key">${esc(r.key)}</span><strong class="reply-kv-val">${esc(r.val)}</strong></div>`).join("")}</div>` : ""}</div>`;
+}
+
 function renderAssistantMarkdown(text) {
-  if (!window.marked || !window.DOMPurify) return esc(text);
-  const html = window.marked.parse(String(text), { breaks: true });
-  return window.DOMPurify.sanitize(html);
+  const raw = String(text || "");
+  // Separate markdown headings and Action: headers so mixed synthesis replies parse dynamically
+  const normalized = raw
+    .replace(/\r\n/g, "\n")
+    .replace(/(^|\n)(#{1,4}\s+[^\n]+)\n(?![\n#])/g, "$1$2\n\n")
+    .replace(/(^|\n)(?=(?:[-*•]\s*)?(?:\*\*)?Action(?:\*\*)?\s*:)/gi, "$1\n")
+    .trim();
+
+  const blocks = normalized.split(/\n{2,}/).filter(Boolean);
+  const renderedBlocks = blocks.map(block => {
+    const cardHtml = parseStructuredActionBlock(block);
+    if (cardHtml) return cardHtml;
+    if (!window.marked || !window.DOMPurify) return `<p>${esc(block)}</p>`;
+    return window.DOMPurify.sanitize(window.marked.parse(block, { breaks: true }));
+  });
+
+  return renderedBlocks.join("");
 }
 
 function itemRealDateIso(item) {
