@@ -317,8 +317,79 @@
 
       <!-- Below-Fold Full-Width Sections (Sticky auth card releases above this point) -->
       <div class="landing-sections">
+        <!-- Showcase: One Line Becomes Data -->
+        <section class="landing-section transform-section" id="landing-transform-showcase" data-reveal
+          aria-labelledby="transform-heading">
+          <div class="section-intro">
+            <span class="hero-eyebrow">Natural input</span>
+            <h2 class="section-heading" id="transform-heading">One line becomes structured data.</h2>
+            <p class="section-sub">Write how your day actually went. Arc extracts sleep, workouts, and tasks automatically.</p>
+          </div>
+
+          <div class="transform-showcase" id="transform-showcase">
+            <div class="transform-stage-left">
+              <div class="transform-badge-row">
+                <span class="sample-badge">Example</span>
+                <span class="caption" id="transform-loop-state">Auto-playing · Hover to pause</span>
+              </div>
+              <p class="transform-sentence" aria-label="Example note: Slept 7.5 hours, ran 2 km, finished the report">
+                “<span class="phrase-seg is-active" data-phrase="sleep">Slept 7.5 hours</span>,
+                <span class="phrase-seg" data-phrase="workout">ran 2 km</span>,
+                <span class="phrase-seg" data-phrase="task">finished the report</span>.”
+              </p>
+              <div class="transform-chip-dock" aria-label="Structured data extracted from the sentence">
+                <div class="transform-chip is-visible" data-transform-chip="sleep">
+                  <svg viewBox="0 0 24 24" class="line-icon" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
+                  <span>Sleep 7.5h</span>
+                </div>
+                <div class="transform-chip" data-transform-chip="workout">
+                  <svg viewBox="0 0 24 24" class="line-icon" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></svg>
+                  <span>Workout 2 km</span>
+                </div>
+                <div class="transform-chip" data-transform-chip="task">
+                  <svg viewBox="0 0 24 24" class="line-icon" aria-hidden="true"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>
+                  <span>Task done</span>
+                </div>
+              </div>
+            </div>
+
+            <aside class="progress-card transform-target-card" aria-label="Example structured weekly totals">
+              <div class="progress-head">
+                <div>
+                  <h3 class="progress-title">This week</h3>
+                  <p class="progress-summary-line">Updates as you type</p>
+                </div>
+                <span class="sample-badge">Example</span>
+              </div>
+              <div class="key-stats-list">
+                <div class="key-stat-row" data-transform-row="sleep">
+                  <span class="key-stat-left">
+                    <svg viewBox="0 0 24 24" class="line-icon" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
+                    <span>Sleep nights</span>
+                  </span>
+                  <span class="key-stat-val num-mono" id="transform-count-sleep">5</span>
+                </div>
+                <div class="key-stat-row" data-transform-row="workout">
+                  <span class="key-stat-left">
+                    <svg viewBox="0 0 24 24" class="line-icon" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></svg>
+                    <span>Workouts</span>
+                  </span>
+                  <span class="key-stat-val num-mono" id="transform-count-workout">2</span>
+                </div>
+                <div class="key-stat-row" data-transform-row="task">
+                  <span class="key-stat-left">
+                    <svg viewBox="0 0 24 24" class="line-icon" aria-hidden="true"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>
+                    <span>Tasks done</span>
+                  </span>
+                  <span class="key-stat-val num-mono" id="transform-count-task">6</span>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
         <!-- 1. How It Works -->
-        <section class="landing-section hiw-section" id="landing-how-it-works" aria-labelledby="hiw-heading">
+        <section class="landing-section hiw-section" id="landing-how-it-works" data-reveal aria-labelledby="hiw-heading">
           <div class="section-intro">
             <span class="hero-eyebrow">How it works</span>
             <h2 class="section-heading" id="hiw-heading">From one plain line to a clear week.</h2>
@@ -368,8 +439,135 @@
           </div>
         </section>
 
+        <!-- Story: A Day in Arc (Scroll-driven on desktop >= 768px, stacked below) -->
+        <section class="landing-section day-story-section" id="landing-day-story" data-reveal
+          aria-labelledby="day-story-heading">
+          <div class="section-intro">
+            <span class="hero-eyebrow">A day in Arc</span>
+            <h2 class="section-heading" id="day-story-heading">Follow one ordinary day from wake-up to wrap-up.</h2>
+            <p class="section-sub">Scroll to step through how quick notes assemble your full week.</p>
+          </div>
+
+          <div class="day-story-track" id="day-story-track">
+            <div class="day-story-sticky">
+              <div class="day-story-grid">
+                <div class="day-story-steps" role="tablist" aria-label="Moments in an example day">
+                  <button class="story-step-card is-active" type="button" role="tab" aria-selected="true" data-story-step="0">
+                    <span class="story-step-time num-mono">07:30 AM · Sleep</span>
+                    <strong>“Slept 7.5 hours, rested well”</strong>
+                    <span class="story-step-meta">Sleep logged · 7.5 hrs · Good</span>
+                  </button>
+                  <button class="story-step-card" type="button" role="tab" aria-selected="false" data-story-step="1">
+                    <span class="story-step-time num-mono">01:15 PM · Meal</span>
+                    <strong>“Had dal rice and veggies for lunch”</strong>
+                    <span class="story-step-meta">Meal logged · Balanced lunch</span>
+                  </button>
+                  <button class="story-step-card" type="button" role="tab" aria-selected="false" data-story-step="2">
+                    <span class="story-step-time num-mono">04:40 PM · Task</span>
+                    <strong>“Finished the Q4 client deck”</strong>
+                    <span class="story-step-meta">Task completed · High priority</span>
+                  </button>
+                  <button class="story-step-card" type="button" role="tab" aria-selected="false" data-story-step="3">
+                    <span class="story-step-time num-mono">06:50 PM · Workout</span>
+                    <strong>“Evening 3 km run for 22 minutes”</strong>
+                    <span class="story-step-meta">Workout logged · Week summary ready</span>
+                  </button>
+                </div>
+
+                <div class="day-story-preview">
+                  <div class="story-stage-header">
+                    <span class="story-stage-label" id="story-stage-label">Morning check-in</span>
+                    <span class="sample-badge">Example</span>
+                  </div>
+
+                  <div class="story-chat-box">
+                    <div class="message user story-msg-user">
+                      <div class="message-bubble" id="story-user-line">Slept 7.5 hours, rested well</div>
+                    </div>
+                    <div class="message assistant story-msg-assistant">
+                      <div class="message-bubble story-reply-bubble" id="story-reply-card">
+                        <div class="demo-reply-action" id="story-reply-tag">Sleep logged</div>
+                        <p class="demo-reply-note" id="story-reply-text">Recorded 7.5 hours of good-quality sleep and updated your weekly rest trend.</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="week-strip-box story-strip-box">
+                    <div class="week-strip-head">
+                      <span>Example 7-day strip</span>
+                      <span class="num-mono" id="story-strip-days">5/7 days</span>
+                    </div>
+                    <div class="week-dots-row" id="story-week-dots">
+                      <span class="day-dot-cell"><span class="day-dot has-log"></span><span class="day-dot-label">M</span></span>
+                      <span class="day-dot-cell"><span class="day-dot has-log"></span><span class="day-dot-label">T</span></span>
+                      <span class="day-dot-cell"><span class="day-dot has-log"></span><span class="day-dot-label">W</span></span>
+                      <span class="day-dot-cell"><span class="day-dot has-log"></span><span class="day-dot-label">T</span></span>
+                      <span class="day-dot-cell"><span class="day-dot"></span><span class="day-dot-label">F</span></span>
+                      <span class="day-dot-cell"><span class="day-dot"></span><span class="day-dot-label">S</span></span>
+                      <span class="day-dot-cell"><span class="day-dot"></span><span class="day-dot-label">S</span></span>
+                    </div>
+                  </div>
+
+                  <div class="story-summary-bars" id="story-summary-bars">
+                    <div class="story-bar-row">
+                      <span>Sleep</span>
+                      <div class="story-bar-track"><span class="story-bar-fill" style="--bar-scale: 0.82"></span></div>
+                      <strong class="num-mono" id="story-val-sleep">7.5h</strong>
+                    </div>
+                    <div class="story-bar-row">
+                      <span>Workouts</span>
+                      <div class="story-bar-track"><span class="story-bar-fill" style="--bar-scale: 0.65"></span></div>
+                      <strong class="num-mono" id="story-val-workout">3</strong>
+                    </div>
+                    <div class="story-bar-row">
+                      <span>Tasks</span>
+                      <div class="story-bar-track"><span class="story-bar-fill" style="--bar-scale: 0.90"></span></div>
+                      <strong class="num-mono" id="story-val-task">6</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Week Assembling Visual -->
+        <section class="landing-section week-visual-section" id="landing-week-visual" data-reveal
+          aria-labelledby="week-visual-heading">
+          <div class="week-visual-card">
+            <div class="week-visual-head">
+              <div>
+                <span class="hero-eyebrow">Weekly rhythm</span>
+                <h2 class="week-visual-title" id="week-visual-heading">Consistency builds across every logged day.</h2>
+              </div>
+              <div class="week-visual-badges">
+                <span class="sample-badge">Example</span>
+                <div class="streak-celebration-pill" id="streak-celebration-pill">
+                  <span class="streak-halo" aria-hidden="true"></span>
+                  <span class="streak-spark s1" aria-hidden="true"></span>
+                  <span class="streak-spark s2" aria-hidden="true"></span>
+                  <span class="streak-spark s3" aria-hidden="true"></span>
+                  <span class="streak-spark s4" aria-hidden="true"></span>
+                  <svg viewBox="0 0 24 24" class="line-icon" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+                  <span class="num-mono">5-day streak</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="week-chart-grid" aria-label="Example 7-day activity rhythm">
+              <div class="week-bar-col" style="--stagger: 0"><div class="week-bar-track"><span class="week-bar-fill" style="--fill: 0.62"></span></div><span class="week-bar-dot is-lit"></span><span class="day-dot-label">Mon</span></div>
+              <div class="week-bar-col" style="--stagger: 1"><div class="week-bar-track"><span class="week-bar-fill" style="--fill: 0.80"></span></div><span class="week-bar-dot is-lit"></span><span class="day-dot-label">Tue</span></div>
+              <div class="week-bar-col" style="--stagger: 2"><div class="week-bar-track"><span class="week-bar-fill" style="--fill: 0.54"></span></div><span class="week-bar-dot is-lit"></span><span class="day-dot-label">Wed</span></div>
+              <div class="week-bar-col" style="--stagger: 3"><div class="week-bar-track"><span class="week-bar-fill" style="--fill: 0.88"></span></div><span class="week-bar-dot is-lit"></span><span class="day-dot-label">Thu</span></div>
+              <div class="week-bar-col" style="--stagger: 4"><div class="week-bar-track"><span class="week-bar-fill is-peak" style="--fill: 0.94"></span></div><span class="week-bar-dot is-lit"></span><span class="day-dot-label">Fri</span></div>
+              <div class="week-bar-col" style="--stagger: 5"><div class="week-bar-track"><span class="week-bar-fill is-muted" style="--fill: 0.30"></span></div><span class="week-bar-dot"></span><span class="day-dot-label">Sat</span></div>
+              <div class="week-bar-col" style="--stagger: 6"><div class="week-bar-track"><span class="week-bar-fill is-muted" style="--fill: 0.24"></span></div><span class="week-bar-dot"></span><span class="day-dot-label">Sun</span></div>
+            </div>
+          </div>
+        </section>
+
         <!-- 2. What You Can Track -->
-        <section class="landing-section track-section" id="landing-track" aria-labelledby="track-heading">
+        <section class="landing-section track-section" id="landing-track" data-reveal aria-labelledby="track-heading">
           <div class="section-intro">
             <span class="hero-eyebrow">What you can track</span>
             <h2 class="section-heading" id="track-heading">Health, work, and your weekly review in one thread.</h2>
@@ -463,7 +661,7 @@
         </section>
 
         <!-- 3. Moving Marquee -->
-        <section class="landing-section marquee-section" id="landing-marquee" aria-label="Example notes you can type">
+        <section class="landing-section marquee-section" id="landing-marquee" data-reveal aria-label="Example notes you can type">
           <div class="section-intro marquee-intro">
             <span class="hero-eyebrow">One line is enough</span>
             <h2 class="section-heading">Write it the way you already think.</h2>
@@ -507,7 +705,7 @@
         </section>
 
         <!-- 4. FAQ Accordion -->
-        <section class="landing-section faq-section" id="landing-faq" aria-labelledby="faq-heading">
+        <section class="landing-section faq-section" id="landing-faq" data-reveal aria-labelledby="faq-heading">
           <div class="section-intro">
             <span class="hero-eyebrow">Questions</span>
             <h2 class="section-heading" id="faq-heading">Straight answers.</h2>
@@ -583,7 +781,7 @@
         </section>
 
         <!-- 5. Final CTA Band -->
-        <section class="landing-cta-band" aria-labelledby="cta-heading">
+        <section class="landing-cta-band" data-reveal aria-labelledby="cta-heading">
           <div class="cta-band-copy">
             <h2 id="cta-heading">Start logging your week.</h2>
             <p>Keep your health and work connected in one calm place.</p>

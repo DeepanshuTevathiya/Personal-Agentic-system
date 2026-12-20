@@ -479,14 +479,444 @@
   document.addEventListener("visibilitychange", syncVisibility);
   reduceMotionQuery.addEventListener?.("change", syncVisibility);
 
-  window.nexusLanding = { syncVisibility };
+  /* ========================================================================
+     CINEMATIC ADDITIVE ANIMATIONS (Hero Tilt, Showcase Loop, Scroll Story,
+     Week Chart, Spotlight Cards, Magnetic CTA & Section Reveals)
+     ======================================================================== */
+  const desktopPointerQuery = window.matchMedia("(hover: hover) and (pointer: fine) and (min-width: 768px)");
+
+  // 1. Hero Entrance & Subtle Mouse Parallax (Desktop only, Auth Card untouched)
+  const heroSplitEl = document.querySelector(".landing-hero-split");
+  const demoWindowEl = document.querySelector(".demo-window");
+  let parallaxCurrent = { x: 0, y: 0 };
+  let parallaxTarget = { x: 0, y: 0 };
+  let parallaxRaf = null;
+
+  function renderParallaxFrame() {
+    parallaxCurrent.x += (parallaxTarget.x - parallaxCurrent.x) * 0.14;
+    parallaxCurrent.y += (parallaxTarget.y - parallaxCurrent.y) * 0.14;
+    if (demoStage) {
+      demoStage.style.setProperty("--tilt-y", `${(parallaxCurrent.x * 1.6).toFixed(3)}deg`);
+      demoStage.style.setProperty("--tilt-x", `${(-parallaxCurrent.y * 1.4).toFixed(3)}deg`);
+      demoStage.style.setProperty("--shift-x", `${(parallaxCurrent.x * 4).toFixed(2)}px`);
+      demoStage.style.setProperty("--shift-y", `${(parallaxCurrent.y * 3).toFixed(2)}px`);
+      demoStage.style.setProperty("--chip-px", `${(-parallaxCurrent.x * 6).toFixed(2)}px`);
+      demoStage.style.setProperty("--chip-py", `${(-parallaxCurrent.y * 5).toFixed(2)}px`);
+    }
+    if (Math.abs(parallaxTarget.x - parallaxCurrent.x) > 0.002 || Math.abs(parallaxTarget.y - parallaxCurrent.y) > 0.002) {
+      parallaxRaf = requestAnimationFrame(renderParallaxFrame);
+    } else {
+      parallaxRaf = null;
+    }
+  }
+
+  function scheduleParallaxFrame() {
+    if (!parallaxRaf && desktopPointerQuery.matches && !prefersReducedMotion() && isGateVisible()) {
+      parallaxRaf = requestAnimationFrame(renderParallaxFrame);
+    }
+  }
+
+  if (!prefersReducedMotion() && isGateVisible()) {
+    document.documentElement.classList.add("hero-motion-ready");
+    window.setTimeout(() => {
+      if (desktopPointerQuery.matches && !prefersReducedMotion()) {
+        demoStage?.classList.add("parallax-enabled");
+      }
+    }, 1050);
+  }
+
+  heroSplitEl?.addEventListener("pointermove", event => {
+    if (!desktopPointerQuery.matches || prefersReducedMotion() || !isGateVisible() || !demoWindowEl) return;
+    const rect = demoWindowEl.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const nx = Math.max(-1, Math.min(1, (event.clientX - cx) / Math.max(rect.width * 0.8, 220)));
+    const ny = Math.max(-1, Math.min(1, (event.clientY - cy) / Math.max(rect.height * 0.8, 220)));
+    parallaxTarget = { x: nx, y: ny };
+    demoStage?.classList.add("parallax-enabled");
+    scheduleParallaxFrame();
+  });
+
+  heroSplitEl?.addEventListener("pointerleave", () => {
+    parallaxTarget = { x: 0, y: 0 };
+    scheduleParallaxFrame();
+  });
+
+  // 2. "One Line Becomes Data" Showcase Loop
+  const transformSection = document.querySelector("#landing-transform-showcase");
+  const transformShowcase = document.querySelector("#transform-showcase");
+  const transformStateLabel = document.querySelector("#transform-loop-state");
+  const transformSteps = [
+    { key: "sleep", baseCount: 4, nextCount: 5 },
+    { key: "workout", baseCount: 1, nextCount: 2 },
+    { key: "task", baseCount: 5, nextCount: 6 },
+  ];
+  let transformInView = false;
+  let transformHoverPaused = false;
+  let transformTimers = [];
+  let transformRunning = false;
+
+  function clearTransformTimers() {
+    while (transformTimers.length) clearTimeout(transformTimers.pop());
+    transformRunning = false;
+  }
+
+  function setTransformStaticFinal() {
+    clearTransformTimers();
+    transformSteps.forEach(item => {
+      document.querySelector(`[data-phrase="${item.key}"]`)?.classList.add("is-done");
+      const chip = document.querySelector(`[data-transform-chip="${item.key}"]`);
+      chip?.classList.remove("is-flying");
+      chip?.classList.add("is-visible");
+      const countEl = document.querySelector(`#transform-count-${item.key}`);
+      if (countEl) countEl.textContent = String(item.nextCount);
+      document.querySelector(`[data-transform-row="${item.key}"]`)?.classList.remove("is-receiving");
+    });
+    if (transformStateLabel) {
+      transformStateLabel.textContent = prefersReducedMotion() ? "Static example" : "Example · Paused";
+    }
+  }
+
+  function resetTransformCycle() {
+    transformSteps.forEach(item => {
+      document.querySelector(`[data-phrase="${item.key}"]`)?.classList.remove("is-active", "is-done");
+      const chip = document.querySelector(`[data-transform-chip="${item.key}"]`);
+      chip?.classList.remove("is-visible", "is-flying");
+      chip?.style.removeProperty("--fly-x");
+      chip?.style.removeProperty("--fly-y");
+      const countEl = document.querySelector(`#transform-count-${item.key}`);
+      if (countEl) countEl.textContent = String(item.baseCount);
+      document.querySelector(`[data-transform-row="${item.key}"]`)?.classList.remove("is-receiving");
+    });
+  }
+
+  function runTransformCycle() {
+    if (!transformShowcase || prefersReducedMotion() || !isGateVisible() || !transformInView || transformHoverPaused) {
+      transformRunning = false;
+      return;
+    }
+    transformRunning = true;
+    clearTransformTimers();
+    resetTransformCycle();
+    if (transformStateLabel) transformStateLabel.textContent = "Auto-playing · Hover to pause";
+
+    transformSteps.forEach((item, index) => {
+      const startAt = 350 + index * 1550;
+      const flyAt = startAt + 680;
+      const landAt = flyAt + 420;
+
+      transformTimers.push(window.setTimeout(() => {
+        const seg = document.querySelector(`[data-phrase="${item.key}"]`);
+        const chip = document.querySelector(`[data-transform-chip="${item.key}"]`);
+        seg?.classList.add("is-active");
+        chip?.classList.add("is-visible");
+      }, startAt));
+
+      transformTimers.push(window.setTimeout(() => {
+        const chip = document.querySelector(`[data-transform-chip="${item.key}"]`);
+        const row = document.querySelector(`[data-transform-row="${item.key}"]`);
+        if (chip && row) {
+          const cRect = chip.getBoundingClientRect();
+          const rRect = row.getBoundingClientRect();
+          const dx = Math.round(rRect.left + 28 - cRect.left);
+          const dy = Math.round(rRect.top + rRect.height / 2 - (cRect.top + cRect.height / 2));
+          chip.style.setProperty("--fly-x", `${dx}px`);
+          chip.style.setProperty("--fly-y", `${dy}px`);
+          chip.classList.add("is-flying");
+        }
+      }, flyAt));
+
+      transformTimers.push(window.setTimeout(() => {
+        const seg = document.querySelector(`[data-phrase="${item.key}"]`);
+        const chip = document.querySelector(`[data-transform-chip="${item.key}"]`);
+        const row = document.querySelector(`[data-transform-row="${item.key}"]`);
+        const countEl = document.querySelector(`#transform-count-${item.key}`);
+        seg?.classList.remove("is-active");
+        seg?.classList.add("is-done");
+        chip?.classList.remove("is-flying");
+        if (countEl) countEl.textContent = String(item.nextCount);
+        row?.classList.add("is-receiving");
+        transformTimers.push(window.setTimeout(() => row?.classList.remove("is-receiving"), 420));
+      }, landAt));
+    });
+
+    transformTimers.push(window.setTimeout(() => {
+      transformRunning = false;
+      runTransformCycle();
+    }, 8400));
+  }
+
+  transformShowcase?.addEventListener("mouseenter", () => {
+    if (prefersReducedMotion()) return;
+    transformHoverPaused = true;
+    setTransformStaticFinal();
+  });
+
+  transformShowcase?.addEventListener("mouseleave", () => {
+    transformHoverPaused = false;
+    if (!prefersReducedMotion() && transformInView && isGateVisible()) {
+      runTransformCycle();
+    }
+  });
+
+  // 3. "A Day in Arc" Scroll-Driven Story
+  const storySection = document.querySelector("#landing-day-story");
+  const storyTrack = document.querySelector("#day-story-track");
+  const storyButtons = Array.from(document.querySelectorAll("[data-story-step]"));
+  const storyStageLabel = document.querySelector("#story-stage-label");
+  const storyUserLine = document.querySelector("#story-user-line");
+  const storyReplyTag = document.querySelector("#story-reply-tag");
+  const storyReplyText = document.querySelector("#story-reply-text");
+  const storyChatBox = document.querySelector(".story-chat-box");
+  const storyStripDays = document.querySelector("#story-strip-days");
+  const storyDotEls = Array.from(document.querySelectorAll("#story-week-dots .day-dot"));
+  const storyValSleep = document.querySelector("#story-val-sleep");
+  const storyValWorkout = document.querySelector("#story-val-workout");
+  const storyValTask = document.querySelector("#story-val-task");
+  const STORY_DATA = [
+    {
+      label: "Morning check-in",
+      user: "Slept 7.5 hours, rested well",
+      tag: "Sleep logged",
+      reply: "Recorded 7.5 hours of good-quality sleep and updated your weekly rest trend.",
+      daysLit: 4,
+      bars: { sleep: 0.56, workout: 0.42, task: 0.48 },
+      vals: { sleep: "7.5h", workout: "2", task: "5" },
+      finale: false,
+    },
+    {
+      label: "Midday fuel",
+      user: "Had dal rice and veggies for lunch",
+      tag: "Meal logged",
+      reply: "Saved lunch meal details alongside your morning rest log.",
+      daysLit: 5,
+      bars: { sleep: 0.64, workout: 0.45, task: 0.60 },
+      vals: { sleep: "7.5h", workout: "2", task: "5" },
+      finale: false,
+    },
+    {
+      label: "Afternoon focus",
+      user: "Finished the Q4 client deck",
+      tag: "Task completed",
+      reply: "Marked your high-priority Q4 client presentation complete.",
+      daysLit: 5,
+      bars: { sleep: 0.72, workout: 0.52, task: 0.85 },
+      vals: { sleep: "7.5h", workout: "2", task: "6" },
+      finale: false,
+    },
+    {
+      label: "Evening wrap-up",
+      user: "Evening 3 km run for 22 minutes",
+      tag: "Workout & week updated",
+      reply: "Workout logged! 3 runs and 6 tasks finished this week — focus stayed highest after 7+ hr sleep nights.",
+      daysLit: 6,
+      bars: { sleep: 0.82, workout: 0.68, task: 0.90 },
+      vals: { sleep: "7.5h", workout: "3", task: "6" },
+      finale: true,
+    },
+  ];
+  let activeStoryIndex = 0;
+  let storyManualLock = false;
+  let storyTrackInView = false;
+  let storyScrollRaf = null;
+
+  function applyStoryStep(idx) {
+    const safeIdx = Math.max(0, Math.min(STORY_DATA.length - 1, idx));
+    const item = STORY_DATA[safeIdx];
+    const changed = safeIdx !== activeStoryIndex;
+    activeStoryIndex = safeIdx;
+
+    storyButtons.forEach((btn, i) => {
+      const active = i === safeIdx;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+
+    if (storyStageLabel) storyStageLabel.textContent = item.label;
+    if (storyUserLine) storyUserLine.textContent = item.user;
+    if (storyReplyTag) storyReplyTag.textContent = item.tag;
+    if (storyReplyText) storyReplyText.textContent = item.reply;
+    if (storyStripDays) storyStripDays.textContent = `${item.daysLit}/7 days`;
+    if (storyValSleep) storyValSleep.textContent = item.vals.sleep;
+    if (storyValWorkout) storyValWorkout.textContent = item.vals.workout;
+    if (storyValTask) storyValTask.textContent = item.vals.task;
+
+    storyDotEls.forEach((dot, i) => dot.classList.toggle("has-log", i < item.daysLit));
+    storySection?.classList.toggle("is-finale", item.finale);
+
+    const fills = document.querySelectorAll("#story-summary-bars .story-bar-fill");
+    const keys = ["sleep", "workout", "task"];
+    fills.forEach((fill, i) => fill.style.setProperty("--bar-scale", String(item.bars[keys[i]] || 0.7)));
+
+    if (changed && storyChatBox && !prefersReducedMotion()) {
+      storyChatBox.classList.remove("is-switching");
+      void storyChatBox.offsetWidth;
+      storyChatBox.classList.add("is-switching");
+    }
+  }
+
+  storyButtons.forEach((btn, idx) => {
+    btn.addEventListener("click", () => {
+      storyManualLock = true;
+      applyStoryStep(idx);
+    });
+    btn.addEventListener("keydown", event => {
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      event.preventDefault();
+      const nextIdx = (idx + (event.key === "ArrowDown" ? 1 : -1) + storyButtons.length) % storyButtons.length;
+      storyManualLock = true;
+      applyStoryStep(nextIdx);
+      storyButtons[nextIdx]?.focus();
+    });
+  });
+
+  function updateStoryFromScroll() {
+    storyScrollRaf = null;
+    if (!storyTrack || storyManualLock || !storyTrackInView || window.innerWidth < 768 || prefersReducedMotion()) return;
+    const rect = storyTrack.getBoundingClientRect();
+    const scrollable = Math.max(1, storyTrack.offsetHeight - window.innerHeight);
+    const progress = Math.max(0, Math.min(0.999, -rect.top / scrollable));
+    const nextIdx = Math.min(STORY_DATA.length - 1, Math.floor(progress * STORY_DATA.length));
+    if (nextIdx !== activeStoryIndex) {
+      applyStoryStep(nextIdx);
+    }
+  }
+
+  window.addEventListener("scroll", () => {
+    if (!storyTrackInView || storyManualLock || window.innerWidth < 768 || prefersReducedMotion()) return;
+    if (!storyScrollRaf) storyScrollRaf = requestAnimationFrame(updateStoryFromScroll);
+  }, { passive: true });
+
+  // 4. Week Assembling Visual
+  const weekVisualSection = document.querySelector("#landing-week-visual");
+  let weekChartCelebrated = false;
+
+  function triggerWeekChartReveal() {
+    if (!weekVisualSection || weekChartCelebrated) return;
+    weekChartCelebrated = true;
+    weekVisualSection.classList.add("is-chart-active");
+    if (!prefersReducedMotion()) {
+      window.setTimeout(() => {
+        weekVisualSection.classList.add("is-celebrating");
+      }, 780);
+    } else {
+      weekVisualSection.classList.add("is-celebrating");
+    }
+  }
+
+  // 5. Mouse-following Spotlight Glow (Cards) + Gentle Magnetic CTA
+  document.querySelectorAll(".hiw-card, .track-card").forEach(card => {
+    card.addEventListener("pointermove", event => {
+      if (!desktopPointerQuery.matches || prefersReducedMotion()) return;
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty("--spot-x", `${Math.round(event.clientX - rect.left - 130)}px`);
+      card.style.setProperty("--spot-y", `${Math.round(event.clientY - rect.top - 130)}px`);
+      card.style.setProperty("--spot-a", "1");
+    });
+    card.addEventListener("pointerleave", () => {
+      card.style.setProperty("--spot-a", "0");
+    });
+  });
+
+  const magneticCtaBtn = document.querySelector("#cta-signup-btn");
+  magneticCtaBtn?.addEventListener("pointermove", event => {
+    if (!desktopPointerQuery.matches || prefersReducedMotion()) return;
+    const rect = magneticCtaBtn.getBoundingClientRect();
+    const dx = Math.max(-6, Math.min(6, (event.clientX - (rect.left + rect.width / 2)) * 0.16));
+    const dy = Math.max(-5, Math.min(5, (event.clientY - (rect.top + rect.height / 2)) * 0.16));
+    magneticCtaBtn.style.setProperty("--mag-x", `${dx.toFixed(1)}px`);
+    magneticCtaBtn.style.setProperty("--mag-y", `${dy.toFixed(1)}px`);
+  });
+  magneticCtaBtn?.addEventListener("pointerleave", () => {
+    magneticCtaBtn.style.setProperty("--mag-x", "0px");
+    magneticCtaBtn.style.setProperty("--mag-y", "0px");
+  });
+
+  // 7. Section Reveals + Visibility Observers
+  if ("IntersectionObserver" in window && !prefersReducedMotion()) {
+    document.documentElement.classList.add("js-reveal-ready");
+    const revealEls = Array.from(document.querySelectorAll("[data-reveal]"));
+    const revealObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-revealed");
+        revealObserver.unobserve(entry.target);
+      });
+    }, { threshold: 0.1, rootMargin: "0px 0px -24px 0px" });
+    revealEls.forEach(el => revealObserver.observe(el));
+
+    if (transformSection) {
+      const transformObserver = new IntersectionObserver(entries => {
+        transformInView = Boolean(entries[0]?.isIntersecting);
+        if (transformInView && !transformHoverPaused && isGateVisible() && !transformRunning) {
+          runTransformCycle();
+        } else if (!transformInView) {
+          clearTransformTimers();
+        }
+      }, { threshold: 0.15 });
+      transformObserver.observe(transformSection);
+    }
+
+    if (storyTrack) {
+      const storyObserver = new IntersectionObserver(entries => {
+        storyTrackInView = Boolean(entries[0]?.isIntersecting);
+        if (storyTrackInView && window.innerWidth >= 768) updateStoryFromScroll();
+      }, { threshold: 0.02 });
+      storyObserver.observe(storyTrack);
+    }
+
+    if (weekVisualSection) {
+      const weekObserver = new IntersectionObserver(entries => {
+        if (entries[0]?.isIntersecting) {
+          triggerWeekChartReveal();
+          weekObserver.disconnect();
+        }
+      }, { threshold: 0.25 });
+      weekObserver.observe(weekVisualSection);
+    }
+  } else {
+    document.querySelectorAll("[data-reveal]").forEach(el => el.classList.add("is-revealed"));
+    setTransformStaticFinal();
+    applyStoryStep(3);
+    triggerWeekChartReveal();
+  }
+
+  function syncCinematicVisibility() {
+    if (!isGateVisible() || prefersReducedMotion()) {
+      clearTransformTimers();
+      parallaxTarget = { x: 0, y: 0 };
+      if (prefersReducedMotion()) {
+        demoStage?.classList.remove("parallax-enabled");
+        setTransformStaticFinal();
+        applyStoryStep(3);
+        triggerWeekChartReveal();
+      }
+      return;
+    }
+    if (transformInView && !transformHoverPaused && !transformRunning) {
+      runTransformCycle();
+    }
+  }
+
+  document.addEventListener("visibilitychange", syncCinematicVisibility);
+  reduceMotionQuery.addEventListener?.("change", syncCinematicVisibility);
+
+  const originalSyncVisibility = syncVisibility;
+  window.nexusLanding = {
+    syncVisibility() {
+      originalSyncVisibility();
+      syncCinematicVisibility();
+    },
+  };
 
   if (prefersReducedMotion()) {
     renderScenarioStatic("summary");
     updatePlaybackIndicators();
+    applyStoryStep(3);
   } else {
     renderScenarioStatic("sleep");
     updatePlaybackIndicators();
     if (isGateVisible()) startAutoplayFromCurrent();
+    applyStoryStep(window.innerWidth < 768 ? 3 : 0);
   }
 })();
