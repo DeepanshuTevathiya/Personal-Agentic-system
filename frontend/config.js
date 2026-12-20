@@ -4,4 +4,4 @@ window.NEXUS_SUPABASE_ANON_KEY = "sb_publishable_dP5U6QM3wfWg5WsMfMsaLA_Wros51Q8
 // On localhost, "" falls back to "/api" (handled by frontend/server.js).
 window.NEXUS_API_BASE = ["127.0.0.1", "localhost"].includes(window.location.hostname)
   ? ""
-  : "https://your-backend-url.example.com";
+  : "https://arc-backend.ashyriver-08a97c4f.indonesiacentral.azurecontainerapps.io";
