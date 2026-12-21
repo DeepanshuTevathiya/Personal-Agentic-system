@@ -13,7 +13,8 @@
 
 ## 🎬 Demo Video
 
-https://drive.google.com/file/d/1bqRKZcHYTIdtBiAqEfFrXqCXBD5lrCrn/view?usp=sharing
+https://github.com/user-attachments/assets/0c8a58c9-2add-4e18-98cb-e192e1aa572f
+
 
 ![Dashboard](docs/dashboard.png)
 ![Auth Landing](docs/landing.png)
